@@ -8,7 +8,7 @@ Claude Code と ChatGPT Work の共通の引継ぎ記録。**書き込むのは�
 | 項目 | 内容 |
 |---|---|
 | 担当AI | Claude Code（Producer承認の担当移管、2026-11-24。前担当 ChatGPT Work は作業終了・成果引渡し済み） |
-| 状態 | 曲のジャケット画像の変更まで本番反映済み（GitHub 0a39140）。楽曲カテゴリー切替（すべて／PIP POPPER／ソロ曲）をローカル実装・検証済み、push・本番公開は Producer 承認待ち |
+| 状態 | 楽曲カテゴリー切替まで GitHub 反映済み（ea51b64）。トップのヒストリー欄の文言（content/site.json home.historyLead）変更をローカル commit 済み、push（＝本番反映）は Producer 承認待ち。Work への一時的な担当移管は取りやめ（2026-11-29、Claude Code が引き続き担当） |
 | 正式パス | `C:\PRODUCER SSD\PRODUCER OFFICE\AI作業\PIP POPPER公式サイト\` |
 | ブランチ | `main` |
 | 開始時HEAD | b2ac275（Work成果を受領したままの形で保存した直後） |
