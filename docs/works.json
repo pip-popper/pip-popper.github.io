@@ -1,5 +1,10 @@
 [
  {
+  "id": "chichi-band",
+  "title": "ChiChiBand",
+  "cover": "https://pip-popper.github.io/assets/covers/chichi-band-640.jpg"
+ },
+ {
   "id": "t-o-p",
   "title": "TOP",
   "cover": "https://pip-popper.github.io/assets/covers/t-o-p-640.jpg"
