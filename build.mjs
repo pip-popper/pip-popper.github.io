@@ -505,7 +505,7 @@ ${topbar(r, true)}
       <p class="section-label"><span class="label-en">Works</span><span class="label-ja" id="works-title">楽曲一覧</span></p>
       <p class="works-count"><span>${songs.length}</span> 作品を掲載中</p>
     </header>
-    <div class="works-tools"><div class="works-filter" role="group" aria-label="カテゴリー"><button type="button" data-category="all" aria-pressed="true">すべて</button>${CATEGORIES.map(c => `<button type="button" data-category="${c.value}" aria-pressed="false">${esc(c.label)}</button>`).join('')}</div><label for="works-order">表示順</label><select id="works-order"><option value="new">新着順（掲載順）</option><option value="kana">あいうえお順</option><option value="az">A〜Z順</option></select>${listeningUrl?`<a class="more" href="${esc(listeningUrl)}">一般視聴ページ <span aria-hidden="true">→</span></a>`:''}</div>
+    <div class="works-tools"><div class="works-filter" role="group" aria-label="カテゴリー"><button type="button" data-category="all" aria-pressed="false">すべて</button>${CATEGORIES.map(c => `<button type="button" data-category="${c.value}" aria-pressed="${c.value === 'pip-popper'}">${esc(c.label)}</button>`).join('')}</div><label for="works-order">表示順</label><select id="works-order"><option value="new">新着順（掲載順）</option><option value="kana">あいうえお順</option><option value="az">A〜Z順</option></select>${listeningUrl?`<a class="more" href="${esc(listeningUrl)}">一般視聴ページ <span aria-hidden="true">→</span></a>`:''}</div>
     <ol class="work-grid">
     ${cards}
     </ol>

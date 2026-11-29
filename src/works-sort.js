@@ -6,7 +6,8 @@
   const cards=[...grid.querySelectorAll('.work')];
   const buttons=[...document.querySelectorAll('#works .works-filter button')];
   const count=document.querySelector('#works .works-count span'), empty=document.querySelector('#works .works-empty');
-  let category='all';
+  // 2026-11-30: the page opens on the button build.mjs marks as pressed (PIP POPPER). Without JS every card stays visible.
+  let category=buttons.find(b=>b.getAttribute('aria-pressed')==='true')?.dataset.category??'all';
   const paint=()=>{
     const mode={new:'orderNew',kana:'orderKana',az:'orderAz'}[selector.value]??'orderNew';
     let n=0;
@@ -26,4 +27,5 @@
     buttons.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
     paint();
   }));
+  paint();
 })();
