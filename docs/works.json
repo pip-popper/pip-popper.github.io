@@ -1,5 +1,10 @@
 [
  {
+  "id": "resolution",
+  "title": "Resolution",
+  "cover": "https://pip-popper.github.io/assets/covers/resolution-640.jpg"
+ },
+ {
   "id": "meguri-ai",
   "title": "めぐり逢い",
   "cover": "https://pip-popper.github.io/assets/covers/meguri-ai-640.jpg"
