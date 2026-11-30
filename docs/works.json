@@ -1,5 +1,10 @@
 [
  {
+  "id": "mr-policeman",
+  "title": "Mr.PoliceMan",
+  "cover": "https://pip-popper.github.io/assets/covers/mr-policeman-640.jpg"
+ },
+ {
   "id": "believe",
   "title": "Believe",
   "cover": "https://pip-popper.github.io/assets/covers/believe-640.jpg"
