@@ -52,9 +52,14 @@ export const html = (status, body, headers = {}) => new Response(body, { status,
 export const text = (status, body) => new Response(body, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' } });
 export const json = (status, data) => new Response(JSON.stringify(data), { status, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' } });
 export const redirect = (location, headers = {}) => new Response(null, { status: 303, headers: { Location: location, 'Cache-Control': 'no-store', ...headers } });
-export function secure(response) {
+// 2026-12-03: only the general listening pages (/listen/...) may load and send Cloudflare Web Analytics.
+export const WEB_ANALYTICS_CSP = SECURITY_HEADERS['Content-Security-Policy']
+  .replace("script-src 'self'", "script-src 'self' https://static.cloudflareinsights.com")
+  .replace("connect-src 'self'", "connect-src 'self' https://cloudflareinsights.com");
+export function secure(response, { webAnalytics = false } = {}) {
   const res = new Response(response.body, response);
   for (const [k, v] of Object.entries(SECURITY_HEADERS)) res.headers.set(k, v);
+  if (webAnalytics) res.headers.set('Content-Security-Policy', WEB_ANALYTICS_CSP);
   return res;
 }
 // Forms and API calls are only accepted from this site's own pages.

@@ -168,3 +168,31 @@ details.restore summary { cursor: pointer; color: var(--muted); }
 .display-box h3 { margin-top: 0; }
 .display-box .notice-field { margin-left: 26px; }
 .display-box .notice-sample { margin: 6px 0 0; font-size: 13px; opacity: .85; }
+
+/* 2026-12-03: アクセス解析 */
+.an-status { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 0 0 12px; }
+.an-status .note, .an-status [role="status"] { margin: 0; }
+.an-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; max-width: 1100px; }
+.an-card { padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.an-card h4 { margin: 0 0 6px; font-size: 14px; }
+.an-card dl { display: grid; grid-template-columns: 1fr auto; gap: 2px 10px; margin: 0; font-size: 13px; }
+.an-card dt { color: var(--muted); }
+.an-card dd { margin: 0; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.an-flag { margin: 6px 0 0; color: var(--warn); font-size: 12px; line-height: 1.5; }
+.an-chart { max-width: 1100px; font-size: 12px; }
+.an-row { display: grid; grid-template-columns: 74px minmax(0, 1fr) 150px; align-items: center; gap: 10px; padding: 2px 0; border-bottom: 1px solid rgba(255, 255, 255, .05); }
+.an-x { color: var(--muted); white-space: nowrap; }
+.an-bars { display: grid; gap: 2px; }
+.an-bar { display: block; height: 5px; min-width: 1px; border-radius: 2px; }
+.an-legend .an-bar { display: inline-block; width: 18px; margin: 0 4px 0 10px; vertical-align: middle; }
+.an-bar.site { background: var(--ink); }
+.an-bar.listen { background: var(--red); }
+.an-bar.private { background: var(--warn); }
+.an-v { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.an-legend { font-size: 12px; color: var(--muted); }
+.an-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; max-width: 1100px; }
+.an-grid .release-table { min-width: 0; }
+.an-grid h4 { margin: 0 0 6px; font-size: 14px; }
+@media (max-width: 900px) { .an-grid { grid-template-columns: 1fr; } .an-row { grid-template-columns: 60px minmax(0, 1fr) 110px; } }
+.target a { color: var(--ink); overflow-wrap: anywhere; }
+.an-devices .release-table { min-width: 0; }

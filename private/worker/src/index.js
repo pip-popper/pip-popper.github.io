@@ -8,18 +8,21 @@
 // Bindings (wrangler.toml): BUCKET = private R2 bucket, ASSETS = ./public, LOGIN_GUARD = login lockout (Durable Object).
 // R2 layout: catalog.json (see catalog.js) and audio/*.mp3. The bucket has no public URL;
 // every audio byte goes through this Worker, which checks a signed cookie on every request.
-import { publicListening } from '../../../public-listening/worker.mjs';
+import { publicListening, approvedSongs } from '../../../public-listening/worker.mjs';
+import { countPlay, optoutApi, analyticsApi } from './analytics.js';
 import { MAX_PASSWORD, html, text, redirect, secure, sameOrigin, signValue, readSigned,
   guard, connection, lockMessage, wait } from './common.js';
 import { loadCredential, memberPasswordMatches, memberVersion } from './credential.js';
 import { loadCatalog } from './catalog.js';
 import { serveAudio } from './audio.js';
 import { adminRoute } from './admin.js';
-import { loginPage, libraryPage, messagePage } from './pages.js';
+import { loginPage, libraryPage, messagePage, optoutPage } from './pages.js';
 
 export { LoginGuard, clientKey } from './common.js';
+export { AnalyticsStore } from './analytics.js';
 export { parseRange } from './audio.js';
 
+const SITE_URL = 'https://pip-popper.github.io/';
 const COOKIE = 'pp_private';
 const SESSION_DAYS = 30;
 const cookie = (value, maxAge) => `${COOKIE}=${value}; Path=/; Max-Age=${maxAge}; HttpOnly; Secure; SameSite=Lax`;
@@ -41,11 +44,25 @@ async function route(request, env, url) {
   // General listening (2026-11-24): no password. It is handed a bucket that can only read the public catalog
   // and the approved public copies (public-catalog.json, public-audio/, public-jackets/). PRIVATE audio,
   // the PRIVATE catalog, credentials and the admin API are out of its reach.
+  // アクセス解析 (2026-12-03): play counts (listen: anyone on the page; private: invitees only), the Producer's
+  // device exclusion, and the manager tool's read API (read key). See analytics.js.
+  if (pathname === '/listen/api/play') return countPlay(request, env, 'listen', async () => {
+    const o = await publicOnly(env.BUCKET).get('public-catalog.json');
+    return o ? approvedSongs(await o.json()).map(s => s.id) : [];
+  });
+  if (pathname === '/listen/api/optout') return optoutApi(request, env);
+  if (pathname === '/listen/optout' && method === 'GET') return html(200, optoutPage({ siteUrl: SITE_URL }));
+  if (pathname.startsWith('/analytics/api/')) return analyticsApi(request, env, url);
+  if (pathname === '/api/play') {
+    if (!await hasSession(request, env)) return new Response(null, { status: 204 });
+    return countPlay(request, env, 'private', async () => (await loadCatalog(env)).cat.songs.map(s => s.id));
+  }
+
   if (pathname === '/listen') return redirect('/listen/');
   if (pathname.startsWith('/listen/')) {
     const inner = new URL(request.url);
     inner.pathname = pathname.slice('/listen'.length);
-    return publicListening(new Request(inner, { method, headers: request.headers }), { ASSETS: env.ASSETS, PUBLIC_BUCKET: publicOnly(env.BUCKET) }, { base: '/listen' });
+    return publicListening(new Request(inner, { method, headers: request.headers }), { ASSETS: env.ASSETS, PUBLIC_BUCKET: publicOnly(env.BUCKET) }, { base: '/listen', webAnalyticsToken: env.WA_LISTEN_TOKEN });
   }
 
   if (pathname === '/login' && method === 'POST') {
@@ -107,7 +124,9 @@ export default {
     const url = new URL(request.url);
     // Always encrypted: plain http is sent to https (except the local test server).
     if (url.protocol === 'http:' && url.hostname !== 'localhost') { url.protocol = 'https:'; return Response.redirect(url.href, 301); }
-    try { return secure(await route(request, env, url)); }
+    // the general listening pages may load Cloudflare Web Analytics (2026-12-03); PRIVATE and admin never do
+    const listen = url.pathname === '/listen' || url.pathname.startsWith('/listen/');
+    try { return secure(await route(request, env, url), { webAnalytics: listen }); }
     catch (error) { console.error(error); return secure(html(500, messagePage('エラーが発生しました。時間をおいてもう一度お試しください。'))); }
   },
 };

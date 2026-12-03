@@ -99,6 +99,7 @@
       item('♪', 'PRIVATE音源の登録・管理 ↗', openPrivateAudio, false),
       item('✍', 'PRIVATE歌詞・よみがな', openPrivateLyrics, privateOpen === 'lyrics'),
       item('🔑', 'PRIVATEパスワード', openPrivate, privateOpen === 'password'),
+      item('▤', 'アクセス解析', openAnalytics, privateOpen === 'analytics'),
       item('↺', '公開履歴・取り消し', () => $('#btn-history').click(), false),
       ...(deleted ? [item('♻', '削除済み・一覧から外したもの', openDeleted, privateOpen === 'deleted', String(deleted))] : [])));
   }
@@ -785,6 +786,166 @@
     sync();
   }
   window.addEventListener('pagehide', () => clearPrivateLyricsPassword());
+
+  // ── アクセス解析 (2026-12-03): numbers kept on this PC only. Page views/visits are Cloudflare's estimates. ──
+  async function openAnalytics(range = '30') {
+    if (!await guard()) return;
+    clearPrivateLyricsPassword(); current = null; edits = new Map(); privateOpen = 'analytics'; privateLyricsDirty = false; releaseDirty = false; registrationDirty = false;
+    renderLists();
+    const main = $('#main');
+    const n = v => Number(v || 0).toLocaleString('ja-JP');
+    const when = t => t ? new Date(t).toLocaleString('ja-JP', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : '—';
+    const status = el('p', { role: 'status', ariaLive: 'polite', className: 'note' });
+    const say = (m, k = 'note') => { status.textContent = m; status.className = k; };
+    const head = el('div', { className: 'edit-head' }, el('h2', {}, el('span', { className: 'kind', textContent: 'Producer専用（このパソコンだけに保存）' }), 'アクセス解析'));
+    main.replaceChildren(head, el('p', { className: 'note', textContent: '読み込んでいます…' }));
+    let data;
+    try { data = (await api('GET', `/api/analytics/summary?range=${range}`)); }
+    catch (e) { main.replaceChildren(head, el('p', { className: 'err', textContent: `読み込めませんでした：${e.message}` })); return; }
+    if (privateOpen !== 'analytics') return;
+    const syncButton = el('button', { type: 'button', className: 'primary', textContent: '最新の数値を取り込む', disabled: !data.connected.cloudflare && !data.connected.private });
+    syncButton.onclick = async () => {
+      syncButton.disabled = true; say('Cloudflare・PRIVATEから取り込んでいます…（初回は少し時間がかかります）');
+      try { const r = await api('POST', '/api/analytics/sync'); await openAnalytics(range); toast(r.errors?.length ? `一部取り込めませんでした：${r.errors[0]}` : '最新の数値を取り込みました。', r.errors?.length ? 'bad' : 'ok', 8000); }
+      catch (e) { say(`取り込めませんでした：${e.message}`, 'err'); syncButton.disabled = false; }
+    };
+    const sections = [];
+    // ── status line ──
+    const last = data.lastSync;
+    sections.push(el('div', { className: 'an-status' }, syncButton,
+      el('span', { className: 'note', textContent: `最終取り込み：${when(last?.at)}　（管理ツールの起動時にも自動で取り込みます）` }), status));
+    if (last?.errors?.length) sections.push(el('p', { className: 'err', textContent: `前回の取り込みで問題がありました：${last.errors.join(' ／ ')}` }));
+    if (data.missingDays) sections.push(el('p', { className: 'warn', textContent: `Cloudflareの保存期間（約6か月）を過ぎて取り込めなかった日が ${data.missingDays} 日あります（その日のページ表示数は不明。0ではありません）。` }));
+    // ── period cards ──
+    const P = data.periods;
+    const card = (label, p) => el('div', { className: 'an-card' }, el('h4', { textContent: label }),
+      el('dl', {}, el('dt', { textContent: '公式サイト 表示' }), el('dd', { textContent: n(p.siteViews) }),
+        el('dt', { textContent: '公式サイト 訪問（推計）' }), el('dd', { textContent: n(p.siteVisits) }),
+        el('dt', { textContent: '一般視聴ページ 表示' }), el('dd', { textContent: n(p.listenViews) }),
+        el('dt', { textContent: '一般視聴 再生' }), el('dd', { textContent: n(p.listenPlays) }),
+        el('dt', { textContent: 'PRIVATE 再生' }), el('dd', { textContent: n(p.privatePlays) })),
+      p.thinned ? el('p', { className: 'an-flag', textContent: '※7日を過ぎた日を含む：表示・訪問はCloudflareの間引き後の推計' }) : '',
+      p.partial ? el('p', { className: 'an-flag', textContent: '※集計途中の日を含む' }) : '');
+    sections.push(el('h3', { textContent: '期間ごとの合計' }),
+      el('div', { className: 'an-cards' }, card('今日', P.today), card('昨日', P.yesterday), card('週間（直近7日）', P.week), card('月間（直近30日）', P.month), card('累計（取り込み済み全期間）', P.all)),
+      el('p', { className: 'note', textContent: '「表示」はページが表示された回数、「訪問」は他のサイトや直接アクセスから来た回数で、どちらもCloudflare Web Analyticsの推計値です（実人数ではありません）。「再生」は音が実際に鳴り始めた回数で、同じページを開いている間の同じ曲は1回と数えます。Producerが「数えない」に設定した端末は含みません。' }));
+    // ── trends (bars) ──
+    const bars = (rows, label, keys) => {
+      const max = Math.max(1, ...rows.flatMap(r => keys.map(k => r[k[0]] || 0)));
+      return el('div', { className: 'an-chart', role: 'table', ariaLabel: label }, ...rows.map(r => el('div', { className: 'an-row', role: 'row' },
+        el('span', { className: 'an-x', role: 'rowheader', textContent: r.label }),
+        el('span', { className: 'an-bars', role: 'cell' }, ...keys.map(([k, cls, name]) => el('span', { className: `an-bar ${cls}`, title: `${name}：${n(r[k])}`, style: `width:${(100 * (r[k] || 0) / max).toFixed(1)}%` }))),
+        el('span', { className: 'an-v', role: 'cell', textContent: keys.map(([k]) => n(r[k])).join(' ／ ') }))));
+    };
+    const legend = el('p', { className: 'an-legend' }, el('span', { className: 'an-bar site' }), '公式サイト表示 ', el('span', { className: 'an-bar listen' }), '一般視聴 再生 ', el('span', { className: 'an-bar private' }), 'PRIVATE 再生');
+    const keys = [['siteViews', 'site', '公式サイト表示'], ['listenPlays', 'listen', '一般視聴 再生'], ['privatePlays', 'private', 'PRIVATE 再生']];
+    sections.push(el('h3', { textContent: '日別の推移（直近30日）' }), legend,
+      bars(data.daily.map(d => ({ ...d, label: d.day.slice(5).replace('-', '/') + (d.fetched ? '' : ' –') })), '日別の推移', keys),
+      el('h3', { textContent: '月別の推移' }), data.monthly.length ? bars(data.monthly.map(m => ({ ...m, label: m.month.replace('-', '年') + '月' + (m.thinned ? '＊' : '') })), '月別の推移', keys)
+        : el('p', { className: 'note', textContent: 'まだデータがありません。' }),
+      el('p', { className: 'note', textContent: '「–」はまだ取り込んでいない日、「＊」は間引き後の推計を含む月です。' }));
+    // ── range for the lists ──
+    const rangeBar = el('div', { className: 'release-counts' }, ...[['7', '直近7日'], ['30', '直近30日'], ['all', '全期間']].map(([v, t]) =>
+      el('button', { type: 'button', textContent: t, ariaPressed: String(data.range === v), onclick: () => openAnalytics(v) })));
+    const table = (cols, rows, empty) => rows.length ? el('div', { className: 'release-table-wrap' }, el('table', { className: 'release-table' },
+      el('thead', {}, el('tr', {}, ...cols.map(c => el('th', { textContent: c[0] })))),
+      el('tbody', {}, ...rows.map(r => el('tr', {}, ...cols.map(c => el('td', { textContent: c[1](r) }))))))) : el('p', { className: 'note', textContent: empty });
+    const songs = data.songs;
+    const top = (key, label) => table([['順位', r => r.rank], ['曲', r => r.title], [label, r => n(r[key])]],
+      songs.filter(s => s[key] > 0).sort((a, b) => b[key] - a[key]).slice(0, 10).map((s, i) => ({ ...s, rank: i + 1 })), 'まだ数がありません。');
+    sections.push(el('h3', { textContent: '一覧の期間' }), rangeBar,
+      el('h3', { textContent: 'ランキング' }), el('div', { className: 'an-grid' },
+        el('div', {}, el('h4', { textContent: '曲ページの表示（公式サイト）' }), top('views', '表示')),
+        el('div', {}, el('h4', { textContent: '一般視聴の再生' }), top('listenPlays', '再生')),
+        el('div', {}, el('h4', { textContent: 'PRIVATEの再生' }), top('privatePlays', '再生'))),
+      el('h3', { textContent: '曲別の表示・再生' }),
+      table([['曲', r => r.title], ['曲ページ表示', r => n(r.views)], ['一般視聴 再生', r => n(r.listenPlays)], ['PRIVATE 再生', r => n(r.privatePlays)]],
+        [...songs].sort((a, b) => (b.views + b.listenPlays + b.privatePlays) - (a.views + a.listenPlays + a.privatePlays)), 'まだ数がありません。'),
+      el('h3', { textContent: 'よく見られたページ' }), table([['ページ', r => r.label], ['表示', r => n(r.views)]], data.pages, 'まだ数がありません。'),
+      el('h3', { textContent: 'アクセス元（どこから来たか）' }), table([['アクセス元', r => r.host], ['表示', r => n(r.views)]], data.sources, 'まだ数がありません。'));
+    // ── PC / phone ──
+    const DEV = { desktop: 'PC', pc: 'PC', mobile: 'スマホ', tablet: 'タブレット' };
+    const ratio = list => { const total = list.reduce((s, x) => s + x[1], 0) || 1; return list.map(([k, v]) => `${DEV[k] ?? 'その他'} ${Math.round(100 * v / total)}%（${n(v)}）`).join('　'); };
+    sections.push(el('h3', { textContent: 'PC・スマホの割合' }),
+      el('p', {}, el('strong', { textContent: 'ページ表示：' }), data.devicesWeb.length ? ratio(data.devicesWeb.map(d => [d.device, d.views])) : 'まだ数がありません。'),
+      el('p', {}, el('strong', { textContent: '再生：' }), Object.keys(data.devicesPlays).length ? ratio(Object.entries(data.devicesPlays)) : 'まだ数がありません。'));
+    if (data.cappedDays.length) sections.push(el('p', { className: 'warn', textContent: `再生が1日の上限（無料枠を守るための上限）に達した日：${data.cappedDays.join('、')}（その日の上限を超えた分は数えていません）` }));
+    // ── free allowance ──
+    if (data.usage) {
+      const peak = Math.max(0, ...data.usage.days.map(d => d.requests));
+      sections.push(el('h3', { textContent: '無料枠の使用量（Cloudflare Workers）' }),
+        el('p', {}, `1日あたりの最大：${n(peak)} 回 ／ 無料枠 ${n(data.freeRequests)} 回（${(100 * peak / data.freeRequests).toFixed(1)}%）`),
+        el('p', { className: 'note', textContent: `直近7日（世界標準時の日付）：${data.usage.days.map(d => `${d.day.slice(5)} ${n(d.requests)}`).join('　')}。無料枠を超えると課金ではなく、その日の残りの視聴ページが一時的に表示できなくなります。アクセス解析の記録は1日${'5,000'}回までに抑えています。` }));
+    }
+    // ── the Producer's devices ──
+    const devBox = el('div', { className: 'an-devices' }, el('p', { className: 'note', textContent: data.connected.private ? '読み込んでいます…' : '「再生回数の読み取り」を設定すると、ここで端末を管理できます。' }));
+    sections.push(el('h3', { textContent: 'Producer自身の端末を数えない設定' }), devBox);
+    // ── connections ──
+    const cfToken = el('input', { id: 'an-cf-token', type: 'password', autocomplete: 'off', spellcheck: false });
+    const account = el('input', { id: 'an-account', type: 'text', autocomplete: 'off', spellcheck: false, maxLength: 40 });
+    const adminPw = el('input', { id: 'an-admin', type: 'password', autocomplete: 'off', spellcheck: false });
+    clearPrivateLyricsPassword = () => { cfToken.value = ''; adminPw.value = ''; };
+    const run = async (button, call, okMessage) => {
+      button.disabled = true;
+      try { const r = await call(); toast(r.message ?? okMessage, 'ok', 8000); await api('POST', '/api/analytics/sync').catch(() => {}); await openAnalytics(range); }
+      catch (e) { toast(e.message, 'bad', 10000); button.disabled = false; }
+    };
+    const cfSave = el('button', { type: 'button', textContent: '確認して保存' });
+    cfSave.onclick = () => { const body = { cfToken: cfToken.value, accountId: account.value }; cfToken.value = ''; run(cfSave, () => api('POST', '/api/analytics/setup-cloudflare', body)); };
+    const pvSave = el('button', { type: 'button', textContent: '再生回数の読み取りを設定' });
+    pvSave.onclick = () => { const pw = adminPw.value; adminPw.value = ''; run(pvSave, () => api('POST', '/api/analytics/setup-private', { adminPassword: pw })); };
+    const forget = which => async () => {
+      if (await ask('接続情報の削除', el('p', { textContent: 'このパソコンに保存している接続情報だけを削除します。取り込み済みの数値は残ります。もう一度使うときは設定し直してください。' }),
+        [{ value: 'cancel', label: 'キャンセル' }, { value: 'go', label: '削除する' }]) !== 'go') return;
+      try { await api('POST', '/api/analytics/forget', { which, confirm: true }); await openAnalytics(range); } catch (e) { toast(e.message, 'bad'); }
+    };
+    sections.push(el('details', { className: 'restore', open: !data.connected.cloudflare || !data.connected.private },
+      el('summary', { textContent: `接続の設定（Cloudflare：${data.connected.cloudflare ? '接続済み' : '未設定'} ／ 再生回数：${data.connected.private ? '接続済み' : '未設定'}）` }),
+      data.connected.unreadable ? el('p', { className: 'err', textContent: '保存済みの接続情報を読み取れません（別のWindowsユーザー・別のパソコン）。設定し直してください。' }) : '',
+      el('h4', { textContent: '① Cloudflare Web Analytics（ページ表示・アクセス元・PC/スマホ・無料枠）' }),
+      el('div', { className: 'field' }, el('label', { htmlFor: account.id, textContent: 'アカウントID（32文字）' }), account),
+      el('div', { className: 'field' }, el('label', { htmlFor: cfToken.id, textContent: 'APIトークン（権限：Account Analytics：Read のみ）' }), cfToken, cfSave,
+        data.connected.cloudflare ? el('button', { type: 'button', className: 'quiet', textContent: '接続情報を削除', onclick: forget('cloudflare') }) : ''),
+      el('h4', { textContent: '② 再生回数（一般視聴・PRIVATE）' }),
+      el('div', { className: 'field' }, el('label', { htmlFor: adminPw.id, textContent: 'PRIVATE管理者パスワード（設定の1回だけ使い、保存しません）' }), adminPw, pvSave,
+        data.connected.private ? el('button', { type: 'button', className: 'quiet', textContent: '接続情報を削除', onclick: forget('private') }) : ''),
+      el('p', { className: 'note', textContent: 'トークンと読み取り用の鍵は、このパソコンのこのWindowsユーザーだけが読める形（Windowsの暗号化機能）で保存します。GitHubや公開ページには送りません。' })));
+    main.replaceChildren(head, ...sections);
+    main.scrollTop = 0;
+    if (!data.connected.private) return;
+    // device list (live from PRIVATE)
+    const drawDevices = async () => {
+      let list;
+      try { list = (await api('POST', '/api/analytics/devices')).devices ?? []; }
+      catch (e) { devBox.replaceChildren(el('p', { className: 'err', textContent: `端末の一覧を読み込めませんでした：${e.message}` })); return; }
+      if (privateOpen !== 'analytics') return;
+      const label = el('input', { id: 'an-dev-label', type: 'text', maxLength: 30, placeholder: '例：自宅のPC、iPhone' });
+      const issue = el('button', { type: 'button', textContent: '登録用のアドレスを作る' });
+      const out = el('div', {});
+      issue.onclick = async () => {
+        issue.disabled = true;
+        try {
+          const r = await api('POST', '/api/analytics/device-code', { label: label.value });
+          out.replaceChildren(el('p', {}, 'その端末のブラウザで、次のアドレスを開いてください（', new Date(r.expiresAt).toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit' }), 'まで有効・1回だけ使えます）：'),
+            el('p', { className: 'target' }, el('a', { href: r.url, target: '_blank', rel: 'noopener noreferrer', textContent: r.url })),
+            el('p', { className: 'note', textContent: 'スマホの場合は、このアドレスを自分宛てのメモやメッセージで送って開いてください。開くと、公式サイトと視聴ページの両方でその端末が数えられなくなり、この一覧に表示されます。' }));
+        } catch (e) { out.replaceChildren(el('p', { className: 'err', textContent: e.message })); }
+        finally { issue.disabled = false; }
+      };
+      const stale = d => Date.now() - Date.parse(d.confirmedAt) > 30 * 86400e3;
+      devBox.replaceChildren(
+        list.length ? table([['端末', r => r.label], ['登録日', r => new Date(r.registeredAt).toLocaleDateString('ja-JP')], ['最終確認', r => new Date(r.confirmedAt).toLocaleDateString('ja-JP') + (stale(r) ? '（30日以上前）' : '')]], list, '')
+          : el('p', { className: 'note', textContent: 'まだ登録された端末はありません（未登録の端末は、ほかの閲覧者と同じように数えられます）。' }),
+        ...list.map(d => el('button', { type: 'button', className: 'quiet', textContent: `「${d.label}」を一覧から削除`, onclick: async () => {
+          if (await ask('端末の削除', el('p', { textContent: `「${d.label}」を一覧から削除します。その端末のブラウザに残っている「数えない」設定は、その端末で /listen/optout を開いて「元に戻す」を押すまで有効です。` }),
+            [{ value: 'cancel', label: 'キャンセル' }, { value: 'go', label: '削除する' }]) !== 'go') return;
+          try { await api('POST', '/api/analytics/device-delete', { id: d.id, confirm: true }); drawDevices(); } catch (e) { toast(e.message, 'bad'); }
+        } })),
+        el('div', { className: 'field' }, el('label', { htmlFor: label.id, textContent: '端末を追加（名前）' }), label, issue), out,
+        el('p', { className: 'note', textContent: '設定はその端末のブラウザだけに保存されます（閲覧者の情報は集めません）。iPhone・iPadのSafariは、7日ほど公式サイトを開かないと設定が消えることがあります。その端末で https://pip-popper.github.io/optout/ を開くと設定が確かめられ、「最終確認」が更新されます。' }));
+    };
+    drawDevices();
+  }
 
   async function openReleaseStatus() {
     if (!await guard()) return;

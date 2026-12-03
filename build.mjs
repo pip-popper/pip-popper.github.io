@@ -229,6 +229,12 @@ const FONTS = `<link rel="preconnect" href="https://fonts.googleapis.com">
 const SITE_URL = 'https://pip-popper.github.io/';
 const GOOGLE_SITE_VERIFICATION = 'mCrw0muFFFCwTcnqTDQPt0duAOfiu-IDxaP29p08WeU';
 const NAME_KANA = 'ピップポッパー';
+// アクセス解析 (2026-12-03): Cloudflare Web Analytics site token for pip-popper.github.io (a public identifier that
+// is written into every page, not a password). Empty = nothing is loaded and the pages stay exactly as they are.
+// The loader (src/analytics.js) loads nothing in a browser the Producer marked "not counted" (optout/).
+// --wa-token <token> uses a token in a checking build only.
+const WEB_ANALYTICS_TOKEN = option('--wa-token') ?? '';
+if (WEB_ANALYTICS_TOKEN && !/^[A-Za-z0-9]{16,64}$/.test(WEB_ANALYTICS_TOKEN)) throw new Error('WEB_ANALYTICS_TOKEN の形式が正しくありません（Cloudflare Web Analytics のトークンだけを入れてください）');
 // PIP POPPER PRIVATE entrance (header, right end). Empty = no link, so the site stays exactly as it is.
 // After the Worker is deployed and the Producer approves, set its address here (e.g. 'https://pip-popper-private.＜name＞.workers.dev/').
 // --private-url <address> shows it in a checking build only.
@@ -239,7 +245,7 @@ const DESCRIPTION = `PIP POPPER（${NAME_KANA}）の公式サイト。全${songs
 const trackDescription = s => `PIP POPPER（${NAME_KANA}）の楽曲「${s.title}」の${s.lyrics ? '歌詞と' : ''}ジャケット、作品紹介。${firstSentence(s.aiImpression)}`;
 const wordmark = (tag, attrs = '') => `<${tag} class="wordmark"${attrs}><span class="wm-pip">PIP</span><span class="wm-popper">POPPER</span></${tag}>`;
 // third: the 3rd-design "finish" layer (top page and About). page-fade + history.css: every page.
-const head = (r, title, extraClass = '', { path = '', description = DESCRIPTION, verify = false, homeOpening = false, third = false, fonts = '' } = {}) => `<!doctype html>
+const head = (r, title, extraClass = '', { path = '', description = DESCRIPTION, verify = false, homeOpening = false, third = false, fonts = '', analytics = true, noindex = false } = {}) => `<!doctype html>
 <html lang="ja" class="no-js${extraClass}" data-logo="b">
 <head>
 <meta charset="utf-8">
@@ -247,7 +253,7 @@ const head = (r, title, extraClass = '', { path = '', description = DESCRIPTION,
 <title>${title}</title>
 <meta name="description" content="${esc(description)}">
 <link rel="canonical" href="${esc(pageUrl(path))}">
-${verify && GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(GOOGLE_SITE_VERIFICATION)}">\n` : ''}<link rel="icon" href="${r}favicon.ico" sizes="48x48">
+${noindex ? '<meta name="robots" content="noindex">\n' : ''}${analytics && WEB_ANALYTICS_TOKEN ? `<script defer src="${r}assets/analytics.js" data-token="${esc(WEB_ANALYTICS_TOKEN)}"></script>\n` : ''}${verify && GOOGLE_SITE_VERIFICATION ? `<meta name="google-site-verification" content="${esc(GOOGLE_SITE_VERIFICATION)}">\n` : ''}<link rel="icon" href="${r}favicon.ico" sizes="48x48">
 <link rel="icon" type="image/png" sizes="32x32" href="${r}assets/favicon-32.png">
 <link rel="apple-touch-icon" href="${r}assets/apple-touch-icon.png">
 ${FONTS}
@@ -813,8 +819,39 @@ ${sharedScript}
 `);
 }
 
+// ── アクセス解析：この端末を数えない (optout/index.html, 2026-12-03) ─────────
+// Only for the Producer's own devices: not linked from any page, not in the sitemap, noindex. Opened from the address
+// the manager tool shows (?c=<code>). It keeps a mark in this browser only, then continues to the same setting on
+// the listening pages (PRIVATE Worker), which is a different site with its own storage.
+if (PRIVATE_URL) {
+  const r = '../';
+  await write('optout/index.html', `${head(r, '計測の対象外設定｜PIP POPPER', ' page-track page-about', { path: 'optout/', description: 'PIP POPPER公式サイトのアクセス解析に、この端末を数えないための設定ページです。', analytics: false, noindex: true })}
+${world('')}
+${topbar(r, false)}
+<main class="about-page optout-page" id="optout" data-listen-optout="${esc(new URL('listen/optout', PRIVATE_URL).href)}">
+  <section class="about-hero">
+    <p class="section-label"><span class="label-en">Access Analytics</span><span class="label-ja">計測の対象外設定</span></p>
+  </section>
+  <section class="about-body">
+    <p class="about-lead">この端末（このブラウザ）でのアクセスを、アクセス解析に数えない設定です。</p>
+    <p class="about-text optout-state" role="status" aria-live="polite">確認しています…</p>
+    <div class="about-actions">
+      <a class="more optout-go" href="${esc(new URL('listen/optout', PRIVATE_URL).href)}" hidden>この端末を数えない（設定へ進む） <span aria-hidden="true">→</span></a>
+    </div>
+    <p class="about-text">設定はこのブラウザだけに保存されます。公式サイトと視聴ページ（一般視聴・PRIVATE）は別々に保存されるため、続けて視聴ページの設定へ進みます。</p>
+  </section>
+</main>
+${footer(r, false)}
+<script src="${r}assets/optout.js"></script>
+</body>
+</html>
+`);
+}
+
 // ── Assets ───────────────────────────────────────────────────────────
 await mkdir(new URL('assets/covers/', out), { recursive: true });
+if (PRIVATE_URL) await copyFile(new URL('src/optout.js', root), new URL('assets/optout.js', out));
+if (WEB_ANALYTICS_TOKEN) await copyFile(new URL('src/analytics.js', root), new URL('assets/analytics.js', out));
 await mkdir(new URL('assets/history/', out), { recursive: true });
 for (const f of ['third-design.css', 'history.css', 'page-fade.css', 'page-fade.js', 'works-sort.js', 'listen-links.js'])
   await copyFile(new URL(`src/${f}`, root), new URL(`assets/${f}`, out));

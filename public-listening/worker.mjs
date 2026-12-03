@@ -33,7 +33,7 @@ export function approvedSongs(catalog){
 async function loadApproved(env){const bucket=env.PUBLIC_BUCKET;if(!bucket)throw new Error('Public storage not configured');const object=await bucket.get('public-catalog.json');if(!object)return [];return approvedSongs(await object.json());}
 
 // base is supplied only by the local preview adapter. Production uses its own origin.
-export async function publicListening(request, env, {base='',siteUrl='https://pip-popper.github.io/'}={}){
+export async function publicListening(request, env, {base='',siteUrl='https://pip-popper.github.io/',webAnalyticsToken=''}={}){
   try{
     const url=new URL(request.url);const pathname=url.pathname;
     if(request.method!=='GET')return secure(response(405,'受け付けられないリクエストです。'));
@@ -42,7 +42,7 @@ export async function publicListening(request, env, {base='',siteUrl='https://pi
     if(pathname==='/available.json'){const songs=await loadApproved(env);return secure(new Response(JSON.stringify({version:1,ids:songs.map(s=>s.id)}),{status:200,headers:{'Content-Type':'application/json; charset=utf-8','Cache-Control':'no-store','Access-Control-Allow-Origin':'*'}}));}
     if(pathname!=='/'&&!/^\/(?:audio\/[a-z0-9-]+\.(?:mp3|wav)|jacket\/[a-z0-9-]+)$/.test(pathname))return secure(response(404,'見つかりません。'));
     const songs=await loadApproved(env);
-    if(pathname==='/')return secure(response(200,libraryPage({songs,publicMode:true,base,siteUrl}),'text/html; charset=utf-8'));
+    if(pathname==='/')return secure(response(200,libraryPage({songs,publicMode:true,base,siteUrl,webAnalyticsToken}),'text/html; charset=utf-8'));
     const audio=/^\/audio\/([a-z0-9-]+)\.(mp3|wav)$/.exec(pathname);
     if(audio){const song=songs.find(s=>s.id===audio[1]);if(!song)return secure(response(404,'見つかりません。'));return secure(await streamAudio(request,env.PUBLIC_BUCKET,song,url,audio[2],false));}
     const jacket=/^\/jacket\/([a-z0-9-]+)$/.exec(pathname),song=songs.find(s=>s.id===jacket?.[1]);

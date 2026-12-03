@@ -7,7 +7,7 @@ import path from 'node:path';
 const OPS = ['copy-private', 'settings', 'publish', 'stop', 'resume', 'restore', 'remove', 'undelete'];
 const error = (status, message) => ({ status, body: { error: message } });
 
-async function withAdmin(base, password, fn, request = fetch) {
+export async function withAdmin(base, password, fn, request = fetch) {
   if (typeof password !== 'string' || !password || password.length > 200) return error(400, '管理者パスワードを入力してください。');
   let cookie;
   try {

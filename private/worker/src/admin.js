@@ -2,6 +2,7 @@
 // Secret (Cloudflare only, never in code/GitHub): ADMIN_PASSWORD — 12+ characters and different from PRIVATE_PASSWORD.
 import { ADMIN_CREDENTIAL_KEY, MIN_ADMIN_PASSWORD, loadAdminCredential, adminPasswordMatches, adminVersion, saveAdminCredential, removeAdminCredential } from './admin-credential.js';
 import { listenApi } from './listen-admin.js';
+import { setAnalyticsKey } from './analytics.js';
 import { SITE, MAX_PASSWORD, HttpError, html, json, text, redirect, sameOrigin, signValue, readSigned, secretMatches,
   secretVersion, guard, connection, lockMessage, wait } from './common.js';
 import { loadCatalog, commit, storeUpload, cleanup, RETIRE_GRACE, RESTORE_LIMIT, MAX_UPLOAD } from './catalog.js';
@@ -116,6 +117,7 @@ async function api(request, env, url, path) {
   const pw = await passwordApi(request, env, path);
   if (pw) return pw;
   if (path === 'listen' || path.startsWith('listen/')) return listenApi(request, env, url, path);   // 一般視聴の管理 (2026-11-25)
+  if (path === 'analytics-key' && method === 'POST') return setAnalyticsKey(request, env);         // アクセス解析 (2026-12-03)
   if (path === 'catalog' && method === 'GET') return json(200, view((await loadCatalog(env)).cat));
   if (path === 'works' && method === 'GET') return json(200, { works: await works(env) });
 

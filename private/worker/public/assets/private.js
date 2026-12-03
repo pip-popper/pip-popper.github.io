@@ -3,6 +3,23 @@ document.addEventListener('play', event => {
   for (const audio of document.querySelectorAll('audio')) if (audio !== event.target) audio.pause();
 }, true);
 
+// アクセス解析 (2026-12-03): a song counts once per page view, when its sound has actually started ("playing" —
+// not the click, not preloading). Nothing is sent from a browser the Producer marked "not counted" (/listen/optout).
+// The answer is never waited for or used: counting can never stop or delay playback.
+try {
+  const url = document.querySelector('.pv-library-list')?.dataset?.playUrl;
+  let off = false; try { off = !!localStorage.getItem('pp-analytics-off'); } catch {}
+  if (url && !off && typeof fetch === 'function') {
+    const sent = new Set();
+    document.addEventListener('playing', event => {
+      const id = event.target?.dataset?.songId;
+      if (!id || sent.has(id)) return;
+      sent.add(id);
+      try { fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id }), keepalive: true, credentials: 'same-origin' }).catch(() => {}); } catch {}
+    }, true);
+  }
+} catch {}
+
 // Enhance the existing native audio elements: keep their source, seek position and controls.
 const list = document.querySelector('.pv-library-list');
 const player = document.querySelector('.pv-player');

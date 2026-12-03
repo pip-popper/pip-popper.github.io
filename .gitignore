@@ -144,3 +144,14 @@
 !/private/dev/test-listen.mjs
 !/private/dev/test-listen-admin.mjs
 !/private/dev/test-admin-password.mjs
+
+# アクセス解析 (2026-12-03)
+!/src/analytics.js
+!/src/optout.js
+!/docs/assets/optout.js
+!/docs/assets/analytics.js
+!/private/worker/public/assets/analytics.js
+!/private/worker/public/assets/optout.js
+!/private/dev/test-analytics.mjs
+!/manager/analytics.mjs
+!/manager/test-analytics.mjs

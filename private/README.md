@@ -23,6 +23,15 @@ Cloudflare 管理画面（Workers & Pages → pip-popper-private → Settings �
 - `ADMIN_PASSWORD`：管理者パスワード（12文字以上、招待者用とは別）。未設定なら管理画面は閉じたまま。
 - `SESSION_KEY`：入室Cookieの署名鍵（ランダム値、登録済み）。
 
+## アクセス解析（2026-12-03、ローカル実装・本番未反映）
+
+- `worker/src/analytics.js`：再生回数（Durable Object `ANALYTICS`、日本時間の1日×曲×場所〔listen／private〕×端末の種類〔pc／mobile／tablet〕の数だけ。IP・ブラウザ情報・Cookie・端末IDは保存しない）、Producerの「数えない」端末の一覧、管理ツール用の読み取りAPI。
+- 再生の記録：`POST /listen/api/play`（一般視聴で公開中の曲だけ）・`POST /api/play`（PRIVATE、入室中だけ）。プレイヤー（`private.js`）が音が鳴り始めたとき（`playing`）に1ページ1曲1回送り、応答は待たない・使わない（常に204）。1日5,000回で記録を止める（無料枠の保護）。
+- 数えない設定：`/listen/optout`（ページ）・`POST /listen/api/optout`。ブラウザの localStorage に印を置くだけ。管理ツールが出すコード（30分・1回）があるときだけ一覧に登録。コードの誤りは接続ごとに5回で15分ロック。
+- 管理ツール用：`/analytics/api/plays|status|devices|device-code|devices/delete`（`Authorization: Bearer <読み取り鍵>`、照合値は R2 `auth/analytics-key.json`。管理APIの `POST /admin/api/analytics-key` で設定）。鍵の誤りは接続ごとに5回で15分ロック。
+- Web Analytics：一般視聴ページだけ（PRIVATEの画面には入れない）。`wrangler.toml` の `WA_LISTEN_TOKEN`（Cloudflare Web Analytics のサイトのトークン。公開ページに書かれる識別子で、パスワードではない）。空なら読み込まない。CSP は一般視聴ページだけ `static.cloudflareinsights.com`・`cloudflareinsights.com` を許可。
+- デプロイ時の注意：`wrangler.toml` に Durable Object `AnalyticsStore` の migration `v2` を追加（無料プランのSQLite方式）。テスト：`node private/dev/test-analytics.mjs`。
+
 ## 招待者のパスワード（管理ツールから変更、2026-11-22）
 
 - 初期状態（R2に下記ファイルがない間）：`PRIVATE_PASSWORD`（シークレット）で照合。これまでと同じ。

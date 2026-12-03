@@ -8,6 +8,11 @@ compatibility_date = "2026-11-01"
 workers_dev = true
 send_metrics = false
 
+[vars]
+# アクセス解析 (2026-12-03): Cloudflare Web Analytics site token for the general listening page (/listen/).
+# A public identifier written into the page, not a password. Empty = Web Analytics is not loaded.
+WA_LISTEN_TOKEN = ""
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
@@ -22,6 +27,15 @@ bucket_name = "pip-popper-private-audio"
 name = "LOGIN_GUARD"
 class_name = "LoginGuard"
 
+# アクセス解析 (2026-12-03): play counts and the Producer's excluded devices (one object). SQLite = Workers Free plan.
+[[durable_objects.bindings]]
+name = "ANALYTICS"
+class_name = "AnalyticsStore"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["LoginGuard"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AnalyticsStore"]

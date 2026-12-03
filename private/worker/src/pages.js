@@ -57,7 +57,11 @@ export const loginPage = ({ error = '' }) => page('PIP POPPER PRIVATE', ' page-g
   <a class="back" href="${SITE}">← 公式サイトへ戻る</a>
 </main>`);
 
-export const libraryPage = ({ songs, publicMode=false, base='', siteUrl=SITE }) => page(publicMode?'一般視聴｜PIP POPPER':'ライブラリ｜PIP POPPER PRIVATE', ' page-library', `<header class="topbar">
+// Cloudflare Web Analytics site token (a public identifier shown in every page, not a password). Only for /listen/.
+const WA_TOKEN = /^[A-Za-z0-9]{16,64}$/;
+const webAnalytics = token => WA_TOKEN.test(token ?? '') ? `<script src="/assets/analytics.js" data-token="${token}" defer></script>\n` : '';
+
+export const libraryPage = ({ songs, publicMode=false, base='', siteUrl=SITE, webAnalyticsToken='' }) => page(publicMode?'一般視聴｜PIP POPPER':'ライブラリ｜PIP POPPER PRIVATE', ' page-library', `<header class="topbar">
   <a class="topbar-brand" href="${esc(siteUrl)}" aria-label="PIP POPPER 公式サイトへ">${wordmark}</a>
   <nav aria-label="${publicMode?'一般視聴':'PRIVATE'}">
     <a href="${esc(siteUrl)}">公式サイト</a>
@@ -80,7 +84,7 @@ export const libraryPage = ({ songs, publicMode=false, base='', siteUrl=SITE }) 
     <div class="pv-jacket pv-current-jacket"><span class="jacket-fallback">ジャケット未登録</span><img width="640" height="640" alt="" hidden></div>
     <div class="pv-lyrics-panel"><h3>歌詞</h3><div class="pv-current-lyrics" tabindex="0" aria-label="選択曲の歌詞"${publicMode?' data-empty-message="公開歌詞はありません。"':''}></div><a class="pv-public-lyrics" target="_blank" rel="noopener noreferrer" hidden>公式サイトの歌詞・作品紹介を見る ↗</a><section class="pv-impression" hidden><h3>AIの感想</h3><div class="pv-current-impression"></div></section></div>
   </section>
-  <ol class="pv-list pv-library-list" aria-label="楽曲一覧">
+  <ol class="pv-list pv-library-list" aria-label="楽曲一覧" data-play-url="${publicMode ? `${esc(base)}/api/play` : '/api/play'}">
 ${sortedSongs(songs).map((s, i) => { const format=audioFormat(s); const audioUrl=`${base}/audio/${esc(s.id)}${format?'.'+format.ext:''}`; return `<li class="pv-item" id="song-${esc(s.id)}" data-song-id="${esc(s.id)}">
       <span class="pv-jacket"><span class="jacket-fallback">${esc(s.title)}</span>${coverUrl(s,base) ? `<img src="${esc(coverUrl(s,base))}" width="640" height="640" alt="" loading="${i < 4 ? 'eager' : 'lazy'}" decoding="async">` : ''}</span>
       <div class="pv-body">
@@ -90,7 +94,7 @@ ${sortedSongs(songs).map((s, i) => { const format=audioFormat(s); const audioUrl
         ${typeof s.impression==='string'&&s.impression&&(publicMode||['public','private','both'].includes(s.impressionScope))?`<span class="pv-song-impression" hidden>${esc(displayText(s.impression))}</span>`:''}
         ${!publicMode && s.cover === `${SITE}assets/covers/${s.id}-640.jpg` ? `<span class="pv-public-work" hidden>${esc(`${SITE}tracks/${s.id}/`)}</span>` : ''}
         <button class="pv-select" type="button" hidden aria-label="${esc(s.title)}を再生">▶ 再生</button>
-        <audio class="pv-audio" controls preload="none" src="${audioUrl}?v=${esc(audioVersion(s))}">お使いのブラウザでは再生できません。</audio>
+        <audio class="pv-audio" controls preload="none" data-song-id="${esc(s.id)}" src="${audioUrl}?v=${esc(audioVersion(s))}">お使いのブラウザでは再生できません。</audio>
         ${publicMode?'':format?`<a class="pv-dl" href="${audioUrl}?download=1&amp;v=${esc(audioVersion(s))}" download="${esc(format.filename)}">${format.label}をダウンロード <span aria-hidden="true">↓</span></a>`:'<span class="pv-dl">音源形式を確認してください</span>'}
       </div>
     </li>`; }).join('\n    ')}
@@ -102,7 +106,25 @@ ${sortedSongs(songs).map((s, i) => { const format=audioFormat(s); const audioUrl
   <a class="foot-brand" href="${esc(siteUrl)}">${wordmark}</a>
   <nav aria-label="フッター"><a href="${esc(siteUrl)}">公式サイト</a></nav>
 </footer>
-<script src="/assets/private.js" defer></script>`, '', publicMode);
+<script src="/assets/private.js" defer></script>
+${publicMode ? webAnalytics(webAnalyticsToken) : ''}`, '', publicMode);
+
+// アクセス解析 (2026-12-03): the Producer marks a browser as "not counted". Reached from the official site's
+// /optout/ page (which marks the official site first) with ?c=<code from the manager tool>, or on its own.
+export const optoutPage = ({ siteUrl = SITE } = {}) => page('計測の対象外設定｜PIP POPPER', ' page-gate', `<main class="pv-gate pv-optout">
+  <p class="kicker">ACCESS ANALYTICS</p>
+  <h1 class="pv-title">${wordmark}</h1>
+  <p class="pv-lead">この端末（このブラウザ）でのアクセスを、アクセス解析に数えない設定です。</p>
+  <p class="pv-optout-state" role="status" aria-live="polite">確認しています…</p>
+  <p class="pv-optout-device"></p>
+  <div class="pv-optout-actions">
+    <button class="send pv-optout-on" type="button" hidden>この端末を数えない</button>
+    <button class="pv-optout-off" type="button" hidden>この端末も数える（元に戻す）</button>
+  </div>
+  <p class="pv-optout-note">設定はこのブラウザだけに保存されます。プライベートブラウズや別のブラウザ・別の端末には効きません。iPhone・iPadのSafariは、7日ほどこのサイトを開かないと設定が消えることがあります。久しぶりに開くときは、先にこのページを開いてください。</p>
+  <a class="back" href="${esc(siteUrl)}">← 公式サイトへ戻る</a>
+</main>
+<script src="/assets/optout.js" defer></script>`);
 
 export const messagePage = message => page('PIP POPPER PRIVATE', ' page-gate', `<main class="pv-gate">
   <h1 class="pv-title">${wordmark}<span class="pv-word">${LOCK}PRIVATE</span></h1>

@@ -6,7 +6,22 @@ import { createReadStream, existsSync, readFileSync, statSync, mkdirSync, writeF
 import { createHash, randomBytes } from 'node:crypto';
 import { Readable } from 'node:stream';
 import path from 'node:path';
-import { LoginGuard } from '../worker/src/index.js';
+import { LoginGuard, AnalyticsStore } from '../worker/src/index.js';
+
+// Durable Object storage (get/put/delete/list with prefix, start, end — sorted by key, like Cloudflare)
+export function mockStorage() {
+  const data = new Map();
+  return {
+    data,
+    get: async k => structuredClone(data.get(k)),
+    put: async (k, v) => { data.set(k, structuredClone(v)); },
+    delete: async k => data.delete(k),
+    deleteAll: async () => data.clear(),
+    list: async ({ prefix = '', start, end } = {}) => new Map([...data.keys()].sort()
+      .filter(k => k.startsWith(prefix) && (start === undefined || k >= start) && (end === undefined || k < end))
+      .map(k => [k, structuredClone(data.get(k))])),
+  };
+}
 
 const TYPES = { '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.json': 'application/json' };
 
@@ -71,8 +86,10 @@ export function mockBucket(r2Dir, hooks = {}) {
   };
 }
 
-export function mockEnv({ r2Dir, publicDir, vars, worksUrl, hooks }) {
+export function mockEnv({ r2Dir, publicDir, vars, worksUrl, hooks, analytics = true }) {
   const guards = new Map();
+  const analyticsStorage = mockStorage();
+  const analyticsStore = new AnalyticsStore({ storage: analyticsStorage });
   const guardFor = name => {
     if (!guards.has(name)) {
       const data = new Map();
@@ -84,6 +101,7 @@ export function mockEnv({ r2Dir, publicDir, vars, worksUrl, hooks }) {
     ...vars,
     WORKS_URL: worksUrl,
     LOGIN_GUARD: { idFromName: name => name, get: id => ({ fetch: (url, init) => guardFor(id).fetch(new Request(url, init)) }) },
+    ...(analytics ? { ANALYTICS: { idFromName: name => name, get: () => ({ fetch: (url, init) => analyticsStore.fetch(new Request(url, init)) }) }, ANALYTICS_STORAGE: analyticsStorage } : {}),
     BUCKET: mockBucket(r2Dir, hooks),
     ASSETS: {
       async fetch(request) {

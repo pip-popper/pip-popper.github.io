@@ -6,6 +6,8 @@
 // 公開時だけ docs/ を作り直して commit・push する。PRIVATE（private/）・デザイン（src/）・build.mjs には触れない。
 // 画像は曲・アルバムの表示用JPEG（cover-web/640・visual-web/640）だけを差し替える（前の画像は .manager/backup に控える）。
 // 秘密情報は持たない：GitHubへの送信はこのパソコンに保存済みのGitのログイン情報を使う。
+// 例外（2026-12-03 アクセス解析）：Cloudflareの読み取り専用トークン・再生回数の読み取り鍵だけを、
+// .manager/analytics/secrets.dpapi にWindowsのDPAPIで暗号化して保存する（パスワードは保存しない）。
 //
 // 安全：127.0.0.1 でだけ待ち受け、起動ごとの合言葉（token）とHost確認がない要求は拒否。
 //       保存は「画面が読んだ時点の内容」と一致するときだけ（他の作業の上書き防止）。
@@ -28,6 +30,7 @@ import { listReleaseStatus, saveReleaseStatus, sanitizePrivateRows } from './rel
 import { registrationAction, listRegistrations, images as checkImages } from './song-registration.mjs';
 import { albumRegistrationAction, listAlbumRegistrations, adoptionSource, markAlbumAdopted, albumGet, ALBUM_SLUG } from './album-registration.mjs';
 import { validReading } from '../private/worker/src/song-order.js';
+import { createAnalytics } from './analytics.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -49,6 +52,10 @@ const TOKEN = randomBytes(24).toString('hex');
 const WORK = path.join(ROOT, '.manager');            // previews, backups, log (ignored by .gitignore: only listed files are tracked)
 const PREVIEW = path.join(WORK, 'preview');
 const UI = path.join(HERE, 'ui');
+// アクセス解析 (2026-12-03): kept in .manager/analytics (this PC only). Tests may point Cloudflare at an imitation.
+const analytics = createAnalytics({ root: ROOT, privateUrl: PRIVATE_URL,
+  ...(process.env.PP_MANAGER_TEST_ANALYTICS ? { vault: { protect: t => Buffer.from(`test:${t}`).toString('base64'), unprotect: b => Buffer.from(b, 'base64').toString('utf8').replace(/^test:/, '') },
+    request: (url, init) => fetch(String(url).replace('https://api.cloudflare.com/client/v4/graphql', process.env.PP_MANAGER_TEST_ANALYTICS), init) } : {}) });
 
 // ── files the tool may change ─────────────────────────────────────────
 const DATA_RE = /^(tracks\/[a-z0-9-]+\/(track\.json|cover-(web|640)\.jpg)|albums\/albums\.json|albums\/[a-z0-9-]+\/visual-(web|640)\.jpg|content\/site\.json)$/;
@@ -688,6 +695,23 @@ const server = http.createServer(async (req, res) => {
     if (route === 'GET /api/item') return send(res, 200, await loadItem(url.searchParams.get('type'), url.searchParams.get('id')));
     if (route === 'GET /api/history') return send(res, 200, { history: history() });
     if (route === 'GET /api/pages-status') return send(res, 200, await pagesStatus());
+    // アクセス解析: reads/writes only .manager/analytics and Cloudflare/PRIVATE (read only), so it does not wait
+    // for (or block) saving and publishing. The log names the operation and result only.
+    if (url.pathname.startsWith('/api/analytics/')) {
+      const op = url.pathname.slice('/api/analytics/'.length);
+      let r;
+      if (route === 'GET /api/analytics/summary') r = await analytics.summary(url.searchParams.get('range') ?? '30');
+      else if (route === 'POST /api/analytics/sync') { const rep = await analytics.sync(); r = { status: 200, body: rep }; }
+      else if (route === 'POST /api/analytics/setup-cloudflare') r = await analytics.setupCloudflare(body);
+      else if (route === 'POST /api/analytics/setup-private') r = await analytics.setupPrivate(body);
+      else if (route === 'POST /api/analytics/forget') r = await analytics.forget(body);
+      else if (route === 'POST /api/analytics/devices') r = await analytics.devices();
+      else if (route === 'POST /api/analytics/device-code') r = await analytics.deviceCode(body);
+      else if (route === 'POST /api/analytics/device-delete') r = await analytics.deviceDelete(body);
+      else r = { status: 404, body: { error: '見つかりません。' } };
+      if (req.method === 'POST') log(`POST /api/analytics/${op} status=${r.status}`);
+      return send(res, r.status, r.body);
+    }
     if (req.method !== 'POST') return send(res, 404, { error: '見つかりません。' });
     if (busy) return send(res, 409, { error: '前の操作を処理中です。少し待ってください。' });
     busy = true;
@@ -748,7 +772,7 @@ const server = http.createServer(async (req, res) => {
       return send(res, r.status, r.body);
     } finally { busy = false; }
   } catch (e) {
-    log(`error ${req.url?.startsWith('/api/private/') || req.url?.startsWith('/api/release-status/') || req.url?.startsWith('/api/song-registration/') || req.url?.startsWith('/api/listen/') ? 'in private management operation' : (e?.stack ?? e)}`);
+    log(`error ${req.url?.startsWith('/api/analytics/') ||req.url?.startsWith('/api/private/') || req.url?.startsWith('/api/release-status/') || req.url?.startsWith('/api/song-registration/') || req.url?.startsWith('/api/listen/') ? 'in private management operation' : (e?.stack ?? e)}`);
     return send(res, 500, { error: '処理できませんでした。もう一度お試しください。' });
   }
 });
@@ -796,4 +820,6 @@ function startServer() { server.listen(PORT, '127.0.0.1', () => {
   log(`start root=${ROOT}`);
   if (OPEN) spawn('cmd.exe', ['/c', 'start', '', open], { detached: true, stdio: 'ignore' }).unref();
   if (process.env.PP_MANAGER_PRINT_TOKEN) console.log(`TOKEN=${TOKEN}`);
+  // アクセス解析: take in the newest days at every start (does nothing until it is set up; failures are shown on its screen)
+  if (!process.env.PP_MANAGER_NO_ANALYTICS_SYNC) analytics.sync().catch(() => log('analytics sync failed'));
 }); }
