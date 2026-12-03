@@ -233,7 +233,7 @@ const NAME_KANA = 'ピップポッパー';
 // is written into every page, not a password). Empty = nothing is loaded and the pages stay exactly as they are.
 // The loader (src/analytics.js) loads nothing in a browser the Producer marked "not counted" (optout/).
 // --wa-token <token> uses a token in a checking build only.
-const WEB_ANALYTICS_TOKEN = option('--wa-token') ?? '';
+const WEB_ANALYTICS_TOKEN = option('--wa-token') ?? 'd922c869efc245e4a2f19e7cc1d97d38';
 if (WEB_ANALYTICS_TOKEN && !/^[A-Za-z0-9]{16,64}$/.test(WEB_ANALYTICS_TOKEN)) throw new Error('WEB_ANALYTICS_TOKEN の形式が正しくありません（Cloudflare Web Analytics のトークンだけを入れてください）');
 // PIP POPPER PRIVATE entrance (header, right end). Empty = no link, so the site stays exactly as it is.
 // After the Worker is deployed and the Producer approves, set its address here (e.g. 'https://pip-popper-private.＜name＞.workers.dev/').
