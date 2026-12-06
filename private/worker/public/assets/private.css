@@ -98,16 +98,24 @@
 .pv-impression { margin-top:22px; padding-top:14px; border-top:1px solid var(--line); }.pv-current-impression { white-space:pre-wrap; overflow-wrap:anywhere; font:500 15px/1.8 var(--f-body); }
 @media (min-width: 1051px) {
   .pv-listening-link { display: none; }
-  .pv-enhanced .page-library:not(.page-admin) .pv-library { max-width: 1560px; }
-  .pv-enhanced .pv-library-content { display: grid; grid-template-columns: minmax(0, 1.8fr) minmax(300px, 1fr); align-items: start; gap: 20px; margin: 20px 0 32px; }
-  .pv-enhanced .pv-library-content .pv-library-list { grid-area: 1 / 1; max-height: min(68vh, 720px); overflow-y: auto; scrollbar-gutter: stable; margin: 0; padding-right: 6px; }
-  .pv-enhanced .pv-library-content .pv-listening { grid-area: 1 / 2; grid-template-columns: minmax(0, 1fr); margin: 0; }
-  .pv-enhanced .pv-current-jacket { width: min(100%, 200px); justify-self: center; }
+  /* 2026-12-07: .pv-enhanced and .page-library are both on <html>, so the wide page now really applies. */
+  .pv-enhanced.page-library:not(.page-admin) .pv-library { max-width: 1560px; }
+  /* Jacket and lyrics side by side on the wider side, both in view while listening; the list keeps
+     3 columns while each card has room, else 2. */
+  .pv-enhanced .pv-library-content { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); align-items: start; gap: 20px; margin: 20px 0 32px; }
+  .pv-enhanced .pv-library-content .pv-library-list { grid-area: 1 / 1; grid-template-columns: repeat(auto-fill, minmax(144px, 1fr)); max-height: min(72vh, 760px); overflow-y: auto; scrollbar-gutter: stable; margin: 0; padding-right: 6px; }
+  .pv-enhanced .pv-library-content .pv-listening { grid-area: 1 / 2; grid-template-columns: clamp(220px, 18vw, 300px) minmax(0, 1fr); gap: clamp(20px, 2vw, 32px); margin: 0; padding: 24px; }
+  .pv-enhanced .pv-current-jacket { width: 100%; }
+  .pv-enhanced .pv-library-content .pv-current-lyrics { max-height: clamp(300px, calc(72vh - 110px), 650px); }
   .pv-enhanced .pv-library-list .pv-item { grid-template-columns: minmax(0, 1fr); padding: 12px; }
   .pv-enhanced .pv-library-list .pv-jacket { width: 48px; }
 }
+@media (min-width: 1051px) and (max-width: 1299px) {
+  /* The list is 2 columns here anyway: give the lyrics more of the width. */
+  .pv-enhanced .pv-library-content { grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); }
+}
 @media (max-width: 600px) {
-  .pv-listening:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .pv-current-jacket { width: min(100%, 220px); justify-self: center; }
-  .pv-current-lyrics { font-size: 16px; max-height: 42vh; }
+  .pv-listening:not([hidden]) { grid-template-columns: minmax(0, 1fr); gap: 16px; padding: 14px 12px; }
+  .pv-current-jacket { width: min(100%, 280px); justify-self: center; }
+  .pv-current-lyrics { font-size: 16px; max-height: 42vh; padding-right: 4px; }
 }
