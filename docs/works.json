@@ -1,5 +1,10 @@
 [
  {
+  "id": "killer",
+  "title": "KILLER",
+  "cover": "https://pip-popper.github.io/assets/covers/killer-640.jpg"
+ },
+ {
   "id": "sonna-otokotowa-wakarenasai",
   "title": "そんな男とは別れなさい",
   "cover": "https://pip-popper.github.io/assets/covers/sonna-otokotowa-wakarenasai-640.jpg"
