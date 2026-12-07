@@ -1,5 +1,10 @@
 [
  {
+  "id": "alive",
+  "title": "ALIVE",
+  "cover": "https://pip-popper.github.io/assets/covers/alive-640.jpg"
+ },
+ {
   "id": "message",
   "title": "MESSAGE",
   "cover": "https://pip-popper.github.io/assets/covers/message-640.jpg"
