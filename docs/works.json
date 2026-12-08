@@ -1,5 +1,10 @@
 [
  {
+  "id": "sitsuren",
+  "title": "失恋",
+  "cover": "https://pip-popper.github.io/assets/covers/sitsuren-640.jpg"
+ },
+ {
   "id": "i-remember-you",
   "title": "I remember you",
   "cover": "https://pip-popper.github.io/assets/covers/i-remember-you-640.jpg"
