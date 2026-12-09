@@ -1044,6 +1044,12 @@
   const DIST_PLAN_STATUS = { none: '未設定', considering: '検討中', contracted: '契約済み', paid: '支払い済み', 'renewal-due': '更新時期', ended: '終了' };
   const CAT_LABEL = { 'pip-popper': 'PIP POPPER', solo: 'ソロ曲' };
   let distDirty = false, distBusy = false, distView = { tab: 'songs', filter: 'all', cat: 'all', q: '', sort: 'status' };
+  // The startup reminder and the distribution screen can open at the same time.
+  let distributionListRequest;
+  function readDistributionList() {
+    distributionListRequest ??= api('POST', '/api/distribution/list').finally(() => { distributionListRequest = undefined; });
+    return distributionListRequest;
+  }
   const distToday = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
   const guessService = url => { try { const h = new URL(url).hostname; return h.endsWith('spotify.com') || h === 'spotify.link' ? 'spotify' : h === 'music.apple.com' ? 'apple-music' : h === 'music.youtube.com' ? 'youtube-music' : /amazon\./.test(h) ? 'amazon-music' : h === 'music.line.me' ? 'line-music' : 'other'; } catch { return 'other'; } };
 
@@ -1066,7 +1072,7 @@
       el('a', { href: s.url, target: '_blank', rel: 'noopener noreferrer', className: `dist-open-btn${s.state === 'live' ? ' live' : ''}`, title: `${svcName(s)}（${DIST_STATE[s.state]}）を開く`, textContent: `${svcName(s)} ↗` })));
 
     async function load(msg) {
-      try { data = await api('POST', '/api/distribution/list'); broken = null; }
+      try { data = await readDistributionList(); broken = null; }
       catch (e) { data = null; broken = e.message; }
       draw(); if (msg) show(msg, 'ok');
     }
@@ -1366,7 +1372,7 @@
   // 起動時：配信開始予定日を過ぎた作品があれば一度だけ知らせる（自動で配信中にしたり、公開したりはしない）
   async function overdueNotice() {
     try { if (sessionStorage.getItem('ppm-overdue-asked') === '1') return; } catch {}
-    let d; try { d = await api('POST', '/api/distribution/list'); } catch { return; }
+    let d; try { d = await readDistributionList(); } catch { return; }
     if (!Array.isArray(d?.overdue) || !d.overdue.length) return;
     try { sessionStorage.setItem('ppm-overdue-asked', '1'); } catch {}
     const ans = await ask('配信開始予定日を過ぎた作品があります', [
