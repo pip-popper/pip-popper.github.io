@@ -1,5 +1,10 @@
 [
  {
+  "id": "kizuna",
+  "title": "KIZUNA",
+  "cover": "https://pip-popper.github.io/assets/covers/kizuna-640.jpg"
+ },
+ {
   "id": "wakarenoyokan",
   "title": "別れの予感",
   "cover": "https://pip-popper.github.io/assets/covers/wakarenoyokan-640.jpg"
