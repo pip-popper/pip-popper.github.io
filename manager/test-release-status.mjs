@@ -24,7 +24,7 @@ try {
   assert.equal(offline.counts.all,2);assert.equal(offline.privateLoaded,false);assert.equal(offline.rows[0].privatePresent,null);
   const merged=await listReleaseStatus(root,privateRows);
   assert.equal(merged.counts.all,201);assert.equal(merged.counts.unknown,201);assert.equal(merged.counts.private,0);
-  assert.equal(merged.rows.find(r=>r.id==='shared').links[0].service,'spotify');
+  assert.equal(merged.rows.find(r=>r.id==='shared').sourceLinks[0].service,'spotify');assert.equal(merged.rows.find(r=>r.id==='shared').links.length,0); // 2026-12-09: 配信URLは配信管理の記録だけを表示
   assert.equal(merged.rows.find(r=>r.id==='shared').privateLyrics,true);
   assert.equal(merged.rows.find(r=>r.id==='private-0').publicLyrics,false);
   assert.ok(!JSON.stringify(merged).includes(secretLyric));
@@ -36,15 +36,19 @@ try {
   assert.equal(releaseView(result.body.rows,'all','private-0').rows[0].id,'private-0');
   assert.equal((await saveReleaseStatus(root,privateRows,input)).status,409);
   assert.equal((await saveReleaseStatus(root,privateRows,{...input,rev:result.body.rev,id:'not-in-list'})).status,404);
-  assert.equal((await saveReleaseStatus(root,privateRows,{...input,rev:result.body.rev,links:[{service:'spotify',url:'http://example.com'}]})).status,400);
-  assert.equal((await saveReleaseStatus(root,privateRows,{...input,rev:result.body.rev,links:[{service:'spotify',url:'https://music.apple.com/track/x'}]})).status,400);
+  // 2026-12-09: 配信URLは配信管理だけで登録する。この画面の保存はURLを受け付けず、記録済みの値も変えない
+  result=await saveReleaseStatus(root,privateRows,{...input,rev:result.body.rev,links:[{service:'spotify',url:'http://example.com'}]});
+  assert.equal(result.status,200);assert.equal(result.body.rows.find(r=>r.id==='private-0').links.length,0);
   const publicEdit={id:'shared',rev:result.body.rev,classification:'general',lyricsScope:'private',links:[{service:'spotify',url:'https://open.spotify.com/track/fixture'},{service:'apple-music',url:'https://music.apple.com/album/fixture'}],confirm:true};
   result=await saveReleaseStatus(root,privateRows,publicEdit);
   assert.equal(result.status,200);assert.equal(result.body.counts.general,1);assert.equal(result.body.counts.private,1);
   assert.ok(result.body.rows.find(r=>r.id==='shared').warnings.length); // intended scope differs from observed public lyric
   const stored=await readFile(path.join(root,'.manager','release-status.json'),'utf8');
   assert.ok(stored.includes(secretTitle));assert.ok(!stored.includes(secretLyric));
-  assert.equal((await readdir(path.join(root,'.manager','release-status-backups'))).length,1);
+  assert.equal((await readdir(path.join(root,'.manager','release-status-backups'))).length,2);
+  await write('.manager/distribution.json',JSON.stringify({version:1,songs:{shared:{services:[{service:'spotify',url:'https://open.spotify.com/track/dist-fixture',state:'live'}]}},albums:{}}));
+  assert.equal((await listReleaseStatus(root)).rows.find(r=>r.id==='shared').links[0].url,'https://open.spotify.com/track/dist-fixture');
+  assert.deepEqual(JSON.parse(await readFile(path.join(root,'.manager','release-status.json'),'utf8')).records.shared.links,[]);
   const restarted=await listReleaseStatus(root,[...privateRows].reverse().map(r=>r.id==='private-0'?{...r,title:'Renamed'}:r));
   assert.equal(restarted.rows.find(r=>r.id==='private-0').classification,'private');assert.equal(restarted.rows.find(r=>r.id==='private-0').title,'Renamed');
   assert.equal((await listReleaseStatus(root)).rows.find(r=>r.id==='private-0').savedOnly,true);
@@ -85,9 +89,8 @@ try {
   assert.equal((await listReleaseStatus(root,privateRows)).rows.find(r=>r.id==='private-0').classification,'site');assert.equal((await listReleaseStatus(root,privateRows)).rows.find(r=>r.id==='private-0').lyricsScope,'both');
   assert.ok(button('PRIVATEのみ 0曲'));assert.ok(button('このサイトのみ 1曲'));
   field('rs-filter').value='general';field('rs-filter').onchange();await button('Shared').onclick();
-  const urlInput=find(main,e=>e.tag==='input'&&e.type==='url');assert.equal(urlInput.value,'https://open.spotify.com/track/fixture');
-  urlInput.value='https://open.spotify.com/track/revised-fixture';urlInput.oninput();
-  await button('確認して管理情報を保存').onclick();assert.equal((await listReleaseStatus(root,privateRows)).rows.find(r=>r.id==='shared').links[0].url,'https://open.spotify.com/track/revised-fixture');
+  // 2026-12-09: 配信URLは配信管理で編集する（この画面は表示だけ。入力欄はない）
+  assert.ok(!find(main,e=>e.tag==='input'&&e.type==='url'));assert.ok(button('配信管理で編集'));
   assert.equal(await readFile(path.join(root,'tracks','shared','track.json'),'utf8'),publicSource);
   console.log('PASS: manager menu, local and PRIVATE inventory, count and filter, independent scope/class edit, cancel/confirm save and password clearing');
 } finally {

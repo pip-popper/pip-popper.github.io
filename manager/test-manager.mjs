@@ -177,20 +177,11 @@ try {
   r = await call('POST', '/api/discard', { confirm: true });
   ok(r.status === 200 && read('content/site.json') === siteBefore && status() === '', '破棄で site.json が元通り');
 
-  console.log('8c. 配信リンク');
+  console.log('8c. 配信リンク（2026-12-09: 曲の編集画面では扱わず、配信管理だけで登録する）');
   const jh = (await call('GET', '/api/item?type=track&id=job-hunting')).data;
-  const lk = jh.fields.find(f => f.path[0] === 'streamingUrl');
-  ok(!!lk && lk.kind === 'url' && lk.value === '', '配信リンクの欄がある（空）');
-  ok(!(await call('GET', '/api/item?type=track&id=itoshi-no-honey')).data.fields.some(f => f.path[0] === 'streamingUrl'), '音源非公開の曲には配信リンクの欄を出さない');
-  ok((await call('POST', '/api/item', { type: 'track', id: 'job-hunting', rev: jh.rev, changes: [{ path: lk.path, value: 'http://open.spotify.com/track/x' }] })).status === 400, 'http のURLは拒否');
-  ok((await call('POST', '/api/item', { type: 'track', id: 'job-hunting', rev: jh.rev, changes: [{ path: lk.path, value: 'https://example.com/x' }] })).status === 400, '対応外のサイトは拒否');
+  ok(!jh.fields.some(f => f.path[0] === 'streamingUrl'), '曲の編集画面に配信リンクの欄を出さない（二重管理をしない）');
   const jhBefore = read('tracks/job-hunting/track.json');
-  ok((await call('POST', '/api/item', { type: 'track', id: 'job-hunting', rev: jh.rev, changes: [{ path: lk.path, value: ' https://open.spotify.com/track/TEST123 ' }] })).status === 200, 'Spotify のURLを保存（前後の空白は除く）');
-  ok(JSON.parse(read('tracks/job-hunting/track.json')).streamingUrl === 'https://open.spotify.com/track/TEST123', '保存された値が正しい');
-  r = await call('POST', '/api/preview', { type: 'track', id: 'job-hunting' });
-  ok(r.status === 200 && read('.manager/preview/tracks/job-hunting/index.html').includes('data-service="spotify" href="https://open.spotify.com/track/TEST123"'), 'プレビューの曲ページに「Spotifyで聴く」が出る');
-  const jh2 = (await call('GET', '/api/item?type=track&id=job-hunting')).data;
-  ok((await call('POST', '/api/item', { type: 'track', id: 'job-hunting', rev: jh2.rev, changes: [{ path: lk.path, value: '' }] })).status === 200 && read('tracks/job-hunting/track.json') === jhBefore, '空欄にすると null に戻り、ファイルは元と同じ');
+  ok((await call('POST', '/api/item', { type: 'track', id: 'job-hunting', rev: jh.rev, changes: [{ path: ['streamingUrl'], value: 'https://open.spotify.com/track/TEST123' }] })).status === 400 && read('tracks/job-hunting/track.json') === jhBefore, '曲の編集から配信リンクは書き込めない');
 
   console.log('8d. PRIVATEのパスワード（ローカルの模擬PRIVATEに対して）');
   {

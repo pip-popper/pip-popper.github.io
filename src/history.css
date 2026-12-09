@@ -1371,3 +1371,45 @@
   .topbar nav .nav-latest, .page-track .topbar nav .nav-about { display: none; }
 }
 @media (max-width: 520px) { .page-track .topbar nav .nav-message { display: none; } }
+
+/* ── 外部配信 (2026-12-09): 最新配信・配信中の作品・「配信中」印 ─────────────── */
+.work-live { white-space: nowrap; letter-spacing: .16em; }
+.track-live { display: inline-block; margin-left: 4px; padding: 4px 7px 3px; border: 1px solid rgba(240, 68, 75, .7); font: 600 10px/1 var(--f-body); letter-spacing: .16em; color: #ffd9da; vertical-align: 4px; }
+.latest-date { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0; font: 500 14px/1.5 var(--f-body); letter-spacing: .1em; color: #e9e2dc; }
+.latest-date .ld-key { font: 600 11px/1.5 var(--f-body); letter-spacing: .2em; color: #ffd9da; }
+.latest-date time { font: italic 500 22px/1 var(--f-en); letter-spacing: .04em; color: var(--ink); }
+.latest-date .ld-kind { font-size: 12px; letter-spacing: .2em; color: var(--muted); }
+.latest-listen { margin-top: 0; }
+.latest-more { display: flex; flex-wrap: wrap; gap: 6px 28px; margin: 0; }
+.page-home .latest .latest-more .more { min-height: 44px; }
+.topbar nav .nav-releases { white-space: nowrap; }
+@media (max-width: 1279px) { .topbar nav .nav-releases { display: none; } }
+.page-home .topbar nav.is-open .nav-releases { display: flex; }
+/* 配信中の作品 page */
+.releases-page { max-width: 1320px; margin: 0 auto; padding: calc(64px + 6svh) var(--gutter) 12svh; }
+.releases-page .about-hero { display: grid; gap: 18px; padding-bottom: 5svh; }
+.releases-lead { max-width: 40em; margin: 0; color: #e2dbd5; font-size: 15px; line-height: 2; }
+.releases-lead a { border-bottom: 1px solid var(--red); }
+.release-list { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(36px, 6svh, 64px); }
+.release { display: grid; grid-template-columns: minmax(160px, 320px) minmax(0, 1fr); align-items: center; gap: clamp(24px, 4vw, 64px); padding-top: clamp(28px, 4svh, 44px); border-top: 1px solid var(--line); scroll-margin-top: 80px; }
+.release-jacket { position: relative; display: block; aspect-ratio: 1; background: linear-gradient(140deg, #3a1418, #0e1222 70%); box-shadow: 0 40px 100px -40px rgba(0,0,0,.95); }
+.release-jacket img { position: relative; width: 100%; aspect-ratio: 1; object-fit: cover; }
+.release-info { display: grid; justify-items: start; gap: 16px; min-width: 0; container-type: inline-size; width: 100%; }
+.release-meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 14px; margin: 0; font: 500 13px/1.5 var(--f-body); letter-spacing: .12em; color: var(--muted); }
+.release-meta time { font: italic 500 20px/1 var(--f-en); letter-spacing: .04em; color: var(--ink); }
+.release-kind { padding: 4px 7px 3px; border: 1px solid rgba(240, 68, 75, .7); font: 600 10px/1 var(--f-body); letter-spacing: .2em; color: #ffd9da; text-transform: uppercase; }
+.release-name { --t-max: clamp(28px, 3.4vw, 54px); margin: 0; font: 800 min(var(--t-max), calc(100cqi / var(--fit, 6) * .96))/1.2 var(--f-head); letter-spacing: .02em; word-break: keep-all; overflow-wrap: normal; line-break: strict; text-wrap: balance; }
+.release-tracks { margin: 0; padding-left: 1.6em; display: grid; gap: 4px; font-size: 14px; color: #e2dbd5; }
+.release-tracks a:hover, .release-page a:hover { color: var(--red); }
+.release-page { margin: 0; font-size: 14px; letter-spacing: .1em; }
+.release-page a span { color: var(--red); }
+.release-listen { margin-top: 0; }
+@media (max-width: 760px) {
+  .releases-page { padding-top: calc(58px + 4svh); }
+  .release { grid-template-columns: minmax(0, 1fr); }
+  .release-jacket { width: min(100%, 420px); }
+  .latest-more { flex-direction: column; gap: 0; }
+}
+/* Keep a long release title inside the latest release grid at any viewport. */
+.latest-info { grid-template-columns: minmax(0, 1fr); }
+.latest h2 .tw, .latest h2 .release-subtitle { white-space: normal; overflow-wrap: anywhere; }

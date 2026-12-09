@@ -31,6 +31,8 @@ import { registrationAction, listRegistrations, images as checkImages } from './
 import { albumRegistrationAction, listAlbumRegistrations, adoptionSource, markAlbumAdopted, albumGet, ALBUM_SLUG } from './album-registration.mjs';
 import { validReading } from '../private/worker/src/song-order.js';
 import { createAnalytics } from './analytics.mjs';
+import { listDistribution, saveSong as saveDistributionSong, saveAlbum as saveDistributionAlbum, removeAlbum as removeDistributionAlbum, resyncPublic, listBackups as distributionBackups, restoreBackup as restoreDistribution, PUBLIC_FILE as RELEASES_FILE } from './distribution.mjs';
+import { serviceName } from '../src/release-services.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -58,13 +60,15 @@ const analytics = createAnalytics({ root: ROOT, privateUrl: PRIVATE_URL,
     request: (url, init) => fetch(String(url).replace('https://api.cloudflare.com/client/v4/graphql', process.env.PP_MANAGER_TEST_ANALYTICS), init) } : {}) });
 
 // ── files the tool may change ─────────────────────────────────────────
-const DATA_RE = /^(tracks\/[a-z0-9-]+\/(track\.json|cover-(web|640)\.jpg)|albums\/albums\.json|albums\/[a-z0-9-]+\/visual-(web|640)\.jpg|content\/site\.json)$/;
+// 2026-12-09: content/releases.json and releases/<album>/cover-*.jpg are written by 配信管理 (approved distribution info only)
+const DATA_RE = /^(tracks\/[a-z0-9-]+\/(track\.json|cover-(web|640)\.jpg)|albums\/albums\.json|albums\/[a-z0-9-]+\/visual-(web|640)\.jpg|content\/site\.json|content\/releases\.json|releases\/album-[0-9a-f]{6,12}\/cover-(web|640)\.jpg)$/;
+const RELEASE_IMAGE_RE = /^releases\/(album-[0-9a-f]{6,12})\/cover-(web|640)\.jpg$/;
 // names for the settings a new song brings with it (shown before publishing)
 const TRACK_EXTRA_LABEL = { publicationClass: '公開区分', publicArchiveApproved: '公式HPへの掲載許可', lyricsScope: '歌詞の公開範囲', impressionScope: 'AIの感想の公開範囲', artwork: 'ジャケットのファイル名', links: '配信リンク', downloadUrl: 'ダウンロードURL' };
 const VALUE_LABEL = { general: '一般公開', site: 'このサイトのみ', public: '一般公開' };
 const valueLabel = v => typeof v === 'string' && Object.hasOwn(VALUE_LABEL, v) ? VALUE_LABEL[v] : v;
 const IMAGE_RE = /^(tracks\/[a-z0-9-]+\/cover-(web|640)|albums\/[a-z0-9-]+\/visual-(web|640))\.jpg$/;   // only the display JPEGs a new song needs (2026-11-24)
-const PUBLISH_RE = /^(tracks\/[a-z0-9-]+\/(track\.json|cover-(web|640)\.jpg)|albums\/albums\.json|albums\/[a-z0-9-]+\/visual-(web|640)\.jpg|content\/site\.json|docs\/.+)$/;
+const PUBLISH_RE = /^(tracks\/[a-z0-9-]+\/(track\.json|cover-(web|640)\.jpg)|albums\/albums\.json|albums\/[a-z0-9-]+\/visual-(web|640)\.jpg|content\/site\.json|content\/releases\.json|releases\/album-[0-9a-f]{6,12}\/cover-(web|640)\.jpg|docs\/.+)$/;
 
 // ── Git ───────────────────────────────────────────────────────────────
 function git(args, opts = {}) {
@@ -101,8 +105,9 @@ async function writeJsonAtomic(rel, data, indent, eol = '\n') {
 }
 
 // ── what can be edited (text values only; ids, colours, image settings, links stay as they are) ──
-const TRACK_FIELDS = [['title', '曲名', 'line', true], ['reading', '曲名のよみがな（あいうえお順の並び替えに使う。ひらがな。空欄なら曲名で並ぶ）', 'reading'], ['artist', 'アーティスト名', 'line'], ['aiImpression', 'AIの感想', 'text'], ['lyrics', '歌詞', 'lyrics'], ['background', '制作背景', 'text'],
-  ['streamingUrl', '配信リンク（Spotify・YouTube・Suno・Apple Music のURL。空欄なら表示なし）', 'url']];
+// 2026-12-09: the distribution link (streamingUrl) is no longer edited here: every distribution URL is registered once,
+// in 配信管理. A value already in track.json stays on the site as before (none is registered today) and is shown there.
+const TRACK_FIELDS = [['title', '曲名', 'line', true], ['reading', '曲名のよみがな（あいうえお順の並び替えに使う。ひらがな。空欄なら曲名で並ぶ）', 'reading'], ['artist', 'アーティスト名', 'line'], ['aiImpression', 'AIの感想', 'text'], ['lyrics', '歌詞', 'lyrics'], ['background', '制作背景', 'text']];
 // the services build.mjs shows as a "…で聴く" button (other sites need a label, which v1 does not edit)
 const LINK_HOSTS = ['open.spotify.com', 'spotify.link', 'suno.com', 'www.suno.com', 'app.suno.ai', 'suno.ai', 'www.youtube.com', 'youtube.com', 'youtu.be', 'music.youtube.com', 'music.apple.com'];
 function linkProblem(v) {
@@ -263,7 +268,7 @@ function runBuild(outDir) {
     });
   });
 }
-const pageOf = (type, id, albumGroup) => type === 'track' ? `tracks/${id}/index.html`
+const pageOf = (type, id, albumGroup) => type === 'releases' ? (existsSync(path.join(PREVIEW, 'releases', 'index.html')) ? 'releases/index.html' : 'index.html') : type === 'track' ? `tracks/${id}/index.html`
   : type === 'album' ? `${albumGroup === 'other' ? 'other-works' : 'history'}/index.html#${id}`
   : ({ home: 'index.html', history: 'history/index.html', otherWorks: 'other-works/index.html', about: 'about/index.html', message: 'index.html#message', track: 'tracks/itoshi-no-honey/index.html' })[id] ?? 'index.html';
 
@@ -275,6 +280,14 @@ async function describeChanges() {
   const other = files.filter(f => !DATA_RE.test(f.file));
   const items = [];
   for (const { file, code } of data) {
+    // 2026-12-09 配信管理: the approved distribution info for the official site, one line per work
+    if (file === RELEASES_FILE) { items.push(...await describeReleases(code)); continue; }
+    if (RELEASE_IMAGE_RE.test(file)) {
+      const id = file.match(RELEASE_IMAGE_RE)[1];
+      let title = id; try { title = JSON.parse(await readFile(path.join(ROOT, RELEASES_FILE), 'utf8')).releases.find(r => r.id === id)?.title ?? (await headJson(RELEASES_FILE))?.releases?.find(r => r.id === id)?.title ?? id; } catch {}
+      items.push({ path: [file], before: code.includes('?') || code.includes('A') ? '' : '（以前の画像）', after: code.includes('D') ? '（公式サイトから外す）' : file.endsWith('640.jpg') ? '一覧用の画像' : 'ページ用の画像', item: `配信アルバム『${title}』`, label: 'ジャケット画像' });
+      continue;
+    }
     if (IMAGE_RE.test(file)) {
       const isAlbum = file.startsWith('albums/'), key = file.split('/')[1];
       let title = key; try { title = isAlbum ? JSON.parse(await readFile(path.join(ROOT, 'albums', 'albums.json'), 'utf8')).albums.find(a => a.id === key)?.title ?? key : JSON.parse(await readFile(path.join(ROOT, path.dirname(file), 'track.json'), 'utf8')).title; } catch {}
@@ -330,6 +343,29 @@ async function describeChanges() {
     items.push(...named);
   }
   return { files: data.map(f => f.file), other: other.map(f => f.file), items };
+}
+
+// content/releases.json (配信管理 → 公式サイト): what each work's public distribution info becomes
+async function describeReleases(code) {
+  let now = { pinned: null, releases: [] };
+  if (!code.includes('D')) { try { now = JSON.parse(await readFile(path.join(ROOT, RELEASES_FILE), 'utf8')); } catch {} }
+  const before = (await headJson(RELEASES_FILE).catch(() => null)) ?? { pinned: null, releases: [] };
+  const key = r => `${r.kind}:${r.kind === 'single' ? r.song : r.id}`;
+  const B = new Map((before.releases ?? []).map(r => [key(r), r])), N = new Map((now.releases ?? []).map(r => [key(r), r]));
+  const name = async r => { if (r.kind === 'album') return `配信アルバム『${r.title}』`; try { return `曲「${JSON.parse(await readFile(path.join(ROOT, 'tracks', r.song, 'track.json'), 'utf8')).title}」`; } catch { return `曲（${r.song}）`; } };
+  const links = r => (r.links ?? []).map(l => serviceName(l.service, l.label)).join('・');
+  const out = [];
+  for (const [k, r] of N) {
+    const b = B.get(k);
+    if (!b) { out.push({ path: ['releases', k], before: '', after: `掲載する（配信開始 ${r.date}／${links(r)}）`, item: await name(r), label: '公式サイトの配信情報' }); continue; }
+    if (b.date !== r.date) out.push({ path: ['releases', k, 'date'], before: b.date, after: r.date, item: await name(r), label: '正式配信開始日' });
+    if (JSON.stringify(b.links) !== JSON.stringify(r.links)) out.push({ path: ['releases', k, 'links'], before: (b.links ?? []).map(l => l.url).join('\n'), after: (r.links ?? []).map(l => l.url).join('\n'), item: await name(r), label: '配信先' });
+    if (r.kind === 'album' && (b.title !== r.title || b.artist !== r.artist || JSON.stringify(b.tracks) !== JSON.stringify(r.tracks)))
+      out.push({ path: ['releases', k, 'album'], before: `${b.title}（${(b.tracks ?? []).length}曲）`, after: `${r.title}（${(r.tracks ?? []).length}曲）`, item: await name(r), label: 'アルバム名・曲目' });
+  }
+  for (const [k, b] of B) if (!N.has(k)) out.push({ path: ['releases', k], before: `掲載中（配信開始 ${b.date}）`, after: '公式サイトから外す', item: await name(b), label: '公式サイトの配信情報' });
+  if (JSON.stringify(before.pinned ?? null) !== JSON.stringify(now.pinned ?? null)) out.push({ path: ['releases', 'pinned'], before: before.pinned ? '固定あり' : '自動（配信開始日が新しい作品）', after: now.pinned ? '固定あり' : '自動（配信開始日が新しい作品）', item: '最新配信', label: '表示する作品の選び方' });
+  return out.length ? out : [{ path: ['releases'], before: '', after: '（表示に変わりはありません）', item: '公式サイトの配信情報', label: 'ファイルの整形' }];
 }
 
 // ── publish checks ────────────────────────────────────────────────────
@@ -644,6 +680,28 @@ async function archivedList() {
   return out;
 }
 
+// ── 配信管理・アルバム管理 (2026-12-09) ─────────────────────────────────
+// Records live in .manager/distribution.json (this PC only). Saving one may rewrite content/releases.json, which is then an
+// ordinary 公開していない変更: nothing reaches the official site before 「プレビュー」→「公開する」.
+// "On the site" = what GitHub's main (as last fetched) has; the log names the operation and status only.
+const publishedReleases = () => (r => r.ok ? r.out : null)(git(['show', `${REMOTE}/${BRANCH}:${RELEASES_FILE}`]));
+async function distributionAction(op, body) {
+  const opts = { publishedText: publishedReleases(), ...(process.env.PP_MANAGER_TEST_TODAY ? { today: process.env.PP_MANAGER_TEST_TODAY } : {}) };
+  try {
+    if (op === 'list') return { status: 200, body: await listDistribution(ROOT, opts) };
+    if (op === 'save-song') return await saveDistributionSong(ROOT, body, opts);
+    if (op === 'save-album') return await saveDistributionAlbum(ROOT, body, opts);
+    if (op === 'remove-album') return await removeDistributionAlbum(ROOT, body, opts);
+    if (op === 'resync') return await resyncPublic(ROOT, body, opts);
+    if (op === 'backups') return { status: 200, body: { backups: await distributionBackups(ROOT) } };
+    if (op === 'restore') return await restoreDistribution(ROOT, body, opts);
+  } catch (e) {
+    if (e?.broken) return { status: 409, body: { error: e.message, broken: true } };
+    throw e;
+  }
+  return { status: 404, body: { error: '見つかりません。' } };
+}
+
 // a song counts as published only when GitHub's main (as last fetched) has its track.json
 const registrationCtx = { isPublished: async slug => git(['cat-file', '-e', `${REMOTE}/${BRANCH}:tracks/${slug}/track.json`]).ok,
   albumHere: async slug => { try { return (await readJson('albums/albums.json')).data.albums.some(a => a.id === slug); } catch { return false; } },
@@ -669,6 +727,10 @@ const server = http.createServer(async (req, res) => {
     if (host !== `127.0.0.1:${PORT}` && host !== `localhost:${PORT}`) return send(res, 403, 'Forbidden', 'text/plain');
     const url = new URL(req.url, `http://${host}`);
     if (url.pathname.startsWith('/preview/')) return serveFile(res, PREVIEW, url.pathname.slice('/preview/'.length) || 'index.html');
+    // 2026-12-09 配信管理: the song's list-size jacket (the same public image the official site shows)
+    { const m = url.pathname.match(/^\/jackets\/([a-z0-9-]{1,128})\.jpg$/); if (m) return serveFile(res, path.join(ROOT, 'tracks', m[1]), 'cover-640.jpg'); }
+    // a distribution album's jacket as saved on this PC (.manager/distribution-assets, not on GitHub until the album is on the site)
+    { const m = url.pathname.match(/^\/dist-jackets\/(album-[0-9a-f]{6,12})\.jpg$/); if (m) return serveFile(res, path.join(ROOT, '.manager', 'distribution-assets', m[1]), 'cover-640.jpg'); }
     if (!url.pathname.startsWith('/api/')) return serveFile(res, UI, url.pathname === '/' ? 'index.html' : url.pathname.slice(1));
     if (req.headers['x-pp-token'] !== TOKEN) return send(res, 403, { error: 'もう一度、起動用のファイルから開いてください。' });
     let body = {};
@@ -681,7 +743,7 @@ const server = http.createServer(async (req, res) => {
       rawUpload = Buffer.concat(chunks);
     } else if (req.method === 'POST') {
       if (!(req.headers['content-type'] ?? '').startsWith('application/json')) return send(res, 415, { error: '形式が正しくありません。' });
-      const limit=['/api/song-registration/save','/api/album-registration/save','/api/album/jacket','/api/item'].includes(url.pathname)?30e6:2e6;let length=0;const chunks=[];
+      const limit=['/api/song-registration/save','/api/album-registration/save','/api/album/jacket','/api/item','/api/distribution/save-album'].includes(url.pathname)?30e6:2e6;let length=0;const chunks=[];
       for await(const c of req){length+=c.length;if(length>limit)return send(res,413,{error:'大きすぎます。'});chunks.push(c);}
       try { body = JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); } catch { return send(res, 400, { error: '形式が正しくありません。' }); }   // never logged: a body may hold a password
     }
@@ -743,6 +805,7 @@ const server = http.createServer(async (req, res) => {
           if (cached) cached.privateLyrics = !!r.body.song.lyrics.trim();
         }
       }
+      else if (route.startsWith('POST /api/distribution/')) r = await distributionAction(url.pathname.slice('/api/distribution/'.length), body);
       else if (route === 'POST /api/release-status/list') r = await releaseStatusList(body);
       else if (route === 'POST /api/release-status/save') r = await saveReleaseStatus(ROOT, releasePrivateRows, body);
       else if (route.startsWith('POST /api/song-registration/')) r = await registrationAction(ROOT,url.pathname.slice('/api/song-registration/'.length),body,registrationCtx);
@@ -767,12 +830,12 @@ const server = http.createServer(async (req, res) => {
       else if (route === 'POST /api/quit') { send(res, 200, { ok: true }); setTimeout(() => process.exit(0), 200); return; }
       else r = { status: 404, body: { error: '見つかりません。' } };
       // the log names the operation only (for PRIVATE: whether it succeeded); input values are never written
-      if (route.startsWith('POST /api/private/') || route.startsWith('POST /api/release-status/') || route.startsWith('POST /api/song-registration/') || route.startsWith('POST /api/album-registration/') || route.startsWith('POST /api/listen/') || route === 'POST /api/album/jacket') log(`${route} status=${r.status}`);
+      if (route.startsWith('POST /api/private/') || route.startsWith('POST /api/distribution/') || route.startsWith('POST /api/release-status/') || route.startsWith('POST /api/song-registration/') || route.startsWith('POST /api/album-registration/') || route.startsWith('POST /api/listen/') || route === 'POST /api/album/jacket') log(`${route} status=${r.status}`);
       else if (r.status === 200) log(`${route} ${JSON.stringify({ type: body.type, id: body.id, sha: body.sha })}`);
       return send(res, r.status, r.body);
     } finally { busy = false; }
   } catch (e) {
-    log(`error ${req.url?.startsWith('/api/analytics/') ||req.url?.startsWith('/api/private/') || req.url?.startsWith('/api/release-status/') || req.url?.startsWith('/api/song-registration/') || req.url?.startsWith('/api/listen/') ? 'in private management operation' : (e?.stack ?? e)}`);
+    log(`error ${req.url?.startsWith('/api/analytics/') || req.url?.startsWith('/api/distribution/') || req.url?.startsWith('/api/private/') || req.url?.startsWith('/api/release-status/') || req.url?.startsWith('/api/song-registration/') || req.url?.startsWith('/api/listen/') ? 'in private management operation' : (e?.stack ?? e)}`);
     return send(res, 500, { error: '処理できませんでした。もう一度お試しください。' });
   }
 });

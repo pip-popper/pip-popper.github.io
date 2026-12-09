@@ -155,3 +155,17 @@
 !/private/dev/test-analytics.mjs
 !/manager/analytics.mjs
 !/manager/test-analytics.mjs
+
+# 外部配信管理 (2026-12-09): 公式サイト用の配信情報（承認済みの項目だけ）と配信アルバムのジャケット。
+# 申請・審査・契約・メモの記録（.manager/distribution.json）はGitHubに入れない（.manager/ は対象外のまま）。
+!/content/releases.json
+!/src/release-services.mjs
+!/manager/distribution.mjs
+!/manager/test-distribution.mjs
+!/releases/
+/releases/**
+!/releases/album-*/
+!/releases/album-*/cover-web.jpg
+!/releases/album-*/cover-640.jpg
+!/docs/assets/releases/
+!/docs/assets/releases/*.jpg

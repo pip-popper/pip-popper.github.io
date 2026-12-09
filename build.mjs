@@ -13,6 +13,7 @@ import { assertArchiveApproval } from './public-listening/approval.mjs';
 import { displayText } from './private/worker/src/display-text.js';
 import { readDisplay, noticeText } from './src/track-display.mjs';
 import { readCategory, CATEGORIES } from './src/track-category.mjs';
+import { checkReleaseLink, serviceName, isDate } from './src/release-services.mjs';
 
 const root = new URL('./', import.meta.url);
 const argv = process.argv.slice(2);
@@ -106,8 +107,8 @@ for (const id of ids) {
     aiImpression: show.impression ? displayText(data.aiImpression) : null, hideJacket: !show.jacket, category, id, links: cleanLinks(id, linkInput), lyricsLabel: data.lyricsLabel ?? 'Lyrics', listedAt, audioPrivate: audioRelease === 'private' });
 }
 // Newest listing first; listOrder breaks ties (higher = registered later).
+// This is the order of the works list (作品アーカイブ) only. 最新配信 is chosen from content/releases.json (2026-12-09).
 songs.sort((a, b) => (b.listedAt ?? '').localeCompare(a.listedAt ?? '') || (b.listOrder ?? 0) - (a.listOrder ?? 0) || a.id.localeCompare(b.id));
-const latest = songs[0];
 
 // ── HISTORY: albums/albums.json + albums/<id>/ images (python tools/make-album-images.py) ──
 // Main visual = visual-web.jpg (the Producer-adopted AI jacket) when present; otherwise the chapter's
@@ -135,6 +136,53 @@ for (const [k, v] of Object.entries({ 'home.statement': SITE.home?.statement, 'h
   'message.lead': SITE.message?.lead, 'track.privateCondLabel': SITE.track?.privateCondLabel, 'track.privateCond': SITE.track?.privateCond }))
   if (!(Array.isArray(v) ? v.length && v.every(t => typeof t === 'string' && t.trim()) : typeof v === 'string' && v.trim())) throw new Error(`サイトの文言がありません: content/site.json の ${k}`);
 const songById = new Map(songs.map(s => [s.id, s]));
+
+// ── 外部配信 (2026-12-09): content/releases.json, written by the manager's 配信管理 ──
+// Only works the Producer approved for the site and marked 配信中 are in it, with only these keys. Anything else
+// (a review result, a memo, a contract…) stops the build, so private management information can never reach a page.
+// No file / no entries = no 最新配信 section, no 配信中の作品 page and no links to them.
+const RELEASE_KEYS = { single: ['kind', 'song', 'date', 'links'], album: ['kind', 'id', 'title', 'artist', 'date', 'tracks', 'links'] };
+const releaseFile = new URL('content/releases.json', root);
+const releaseInput = await exists(releaseFile) ? JSON.parse(await readFile(releaseFile, 'utf8')) : { pinned: null, releases: [] };
+if (!releaseInput || typeof releaseInput !== 'object' || Array.isArray(releaseInput) || Object.keys(releaseInput).some(k => !['pinned', 'releases'].includes(k)) || !Array.isArray(releaseInput.releases))
+  throw new Error('content/releases.json の形式が正しくありません（pinned と releases だけを書けます）');
+const releases = [];
+for (const e of releaseInput.releases) {
+  const keys = RELEASE_KEYS[e?.kind];
+  if (!keys || Object.keys(e).some(k => !keys.includes(k)) || keys.some(k => !(k in e))) throw new Error(`content/releases.json に許可されていない項目があります: ${JSON.stringify(e?.song ?? e?.id ?? e?.kind ?? null)}`);
+  if (typeof e.date !== 'string' || !isDate(e.date)) throw new Error(`配信開始日の形式が無効です: ${e.song ?? e.id}`);
+  if (!Array.isArray(e.links) || !e.links.length || e.links.length > 12) throw new Error(`配信先がありません: ${e.song ?? e.id}`);
+  const links = e.links.map(l => {
+    if (!l || typeof l !== 'object' || Object.keys(l).some(k => !['service', 'url', 'label'].includes(k))) throw new Error(`配信先の項目が正しくありません: ${e.song ?? e.id}`);
+    let c; try { c = checkReleaseLink(l); } catch (x) { throw new Error(`${x.message}: ${e.song ?? e.id}`); }
+    if (c.url !== l.url) throw new Error(`配信先のURLが正しくありません: ${e.song ?? e.id}`);
+    return { ...c, text: `${serviceName(c.service, c.label)}で聴く` };
+  });
+  if (e.kind === 'single') {
+    if (typeof e.song !== 'string' || !/^[a-z0-9-]+$/.test(e.song)) throw new Error('配信情報の曲IDが正しくありません');
+    if (hiddenSongs.has(e.song)) continue;                                  // 掲載停止中の曲は出さない
+    const s = songById.get(e.song);
+    if (!s) throw new Error(`配信情報の曲が見つかりません: ${e.song}`);
+    releases.push({ kind: 'single', key: `single:${s.id}`, id: s.id, song: s, title: s.title, artist: s.artist, date: e.date, links, tracks: [s] });
+  } else {
+    if (typeof e.id !== 'string' || !/^album-[0-9a-f]{6,12}$/.test(e.id)) throw new Error('配信アルバムのIDが正しくありません');
+    if (typeof e.title !== 'string' || !e.title.trim() || e.title.length > 200 || typeof e.artist !== 'string' || e.artist.length > 100) throw new Error(`配信アルバムの名前が正しくありません: ${e.id}`);
+    if (!Array.isArray(e.tracks) || e.tracks.some(t => typeof t !== 'string' || !(songById.has(t) || hiddenSongs.has(t)))) throw new Error(`配信アルバムの収録曲が見つかりません: ${e.id}`);
+    const tracks = e.tracks.filter(t => !hiddenSongs.has(t)).map(t => songById.get(t));
+    if (!tracks.length) continue;
+    for (const size of ['web', '640']) if (!await exists(new URL(`releases/${e.id}/cover-${size}.jpg`, root))) throw new Error(`配信アルバムのジャケットがありません: releases/${e.id}/cover-${size}.jpg`);
+    releases.push({ kind: 'album', key: `album:${e.id}`, id: e.id, title: e.title, artist: e.artist, date: e.date, links, tracks });
+  }
+}
+if (new Set(releases.map(r => r.key)).size !== releases.length) throw new Error('content/releases.json に同じ作品が2回あります');
+releases.sort((a, b) => b.date.localeCompare(a.date) || (a.kind === b.kind ? 0 : a.kind === 'album' ? -1 : 1) || a.id.localeCompare(b.id));
+const pin = releaseInput.pinned;
+if (pin !== null && pin !== undefined && (typeof pin !== 'object' || !['single', 'album'].includes(pin.kind) || typeof pin.id !== 'string' || Object.keys(pin).some(k => !['kind', 'id'].includes(k)))) throw new Error('content/releases.json の pinned が正しくありません');
+// 最新配信: the newest official start date (an album first on the same day), unless the Producer fixed one
+const latestRelease = (pin && releases.find(r => r.key === `${pin.kind}:${pin.id}`)) || releases[0] || null;
+const liveSongs = new Set(releases.flatMap(r => r.tracks.map(s => s.id)));     // 楽曲一覧の「配信中」
+const releaseLinksOf = s => [...releases.filter(r => r.kind === 'single' && r.id === s.id).flatMap(r => r.links),
+  ...releases.filter(r => r.kind === 'album' && r.tracks.includes(s)).flatMap(r => r.links.map(l => ({ ...l, text: `${l.text}（アルバム『${r.title}』）` })))];
 const originOf = new Map();          // song id → album (only confirmed same songs)
 for (const a of albums) {
   if (!/^[a-z0-9-]+$/.test(a.id)) throw new Error(`アルバムIDは英小文字・数字・ハイフンのみ: ${a.id}`);
@@ -181,6 +229,8 @@ const esc = text => String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const trackUrl = (r, id) => `${r}tracks/${id}/index.html`;
 const homeUrl = r => `${r}index.html`;
 const aboutUrl = r => `${r}about/index.html`;
+const releasesUrl = (r, id) => `${r}releases/index.html${id ? `#${id}` : ''}`;
+const releaseJacketUrl = (r, id, small) => `${r}assets/releases/${id}${small ? '-640' : ''}.jpg`;
 const historyUrl = (r, id) => `${r}history/index.html${id ? `#${id}` : ''}`;
 const otherUrl = (r, id) => `${r}other-works/index.html${id ? `#${id}` : ''}`;
 const albumPageUrl = (r, a) => a.section === 'other' ? otherUrl(r, a.id) : historyUrl(r, a.id);
@@ -278,16 +328,15 @@ const world = glows => `<div class="world" aria-hidden="true">
 const sec = (r, hash) => r === null ? `#${hash}` : `${homeUrl(r)}#${hash}`;
 const topbar = (r, onHome) => `<header class="topbar">
   <a class="topbar-brand" href="${onHome ? '#top' : homeUrl(r)}" aria-label="PIP POPPER トップ">${wordmark('span')}</a>
-${onHome ? `  <a class="mobile-latest" href="#latest">最新楽曲</a>
-  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">
+${onHome ? `${latestRelease ? '  <a class="mobile-latest" href="#latest">最新配信</a>\n' : ''}  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
       <path class="menu-open-icon" d="M1 4h14M1 8h14M1 12h14"/>
       <path class="menu-close-icon" d="m3 3 10 10M13 3 3 13"/>
     </svg>
     メニュー
   </button>\n` : ''}  <nav ${onHome ? 'id="site-navigation" ' : ''}aria-label="サイト内">
-    <a class="nav-latest" href="${onHome ? '#latest' : sec(r, 'latest')}">最新楽曲</a>
-    <a href="${onHome ? '#works' : sec(r, 'works')}">楽曲一覧</a>
+${latestRelease ? `    <a class="nav-latest" href="${onHome ? '#latest' : sec(r, 'latest')}">最新配信</a>
+    <a class="nav-releases" href="${releasesUrl(r)}">配信中の作品</a>\n` : ''}    <a href="${onHome ? '#works' : sec(r, 'works')}">楽曲一覧</a>
     <a class="nav-history" href="${historyUrl(r)}">ヒストリー</a>
     <a class="nav-other" href="${otherUrl(r)}">その他の作品</a>
     <a class="nav-about" href="${aboutUrl(r)}">アーティスト紹介</a>
@@ -303,7 +352,7 @@ ${onHome ? `  <div class="foot-sign">
     <p class="foot-tag">OFFICIAL MUSIC SITE</p>
   </div>` : `  <a class="foot-brand" href="${homeUrl(r)}">${wordmark('span')}</a>`}
   <nav aria-label="フッター">
-${onHome ? '    <a href="#latest">最新楽曲</a>\n' : ''}    <a href="${onHome ? '#works' : sec(r, 'works')}">楽曲一覧</a>
+${latestRelease ? `${onHome ? '    <a href="#latest">最新配信</a>\n' : ''}    <a href="${releasesUrl(r)}">配信中の作品</a>\n` : ''}    <a href="${onHome ? '#works' : sec(r, 'works')}">楽曲一覧</a>
     <a href="${historyUrl(r)}">ヒストリー</a>
     <a href="${otherUrl(r)}">その他の作品</a>
     <a href="${aboutUrl(r)}">アーティスト紹介</a>
@@ -443,7 +492,11 @@ const trialLink = (song, cls) => listeningUrl && !song.audioPrivate ? `<a class=
 const trialScript = r => listeningUrl ? `<script src="${r}assets/listen-links.js" data-src="${esc(/^https:/.test(listeningUrl) ? new URL('available.json', listeningUrl).href : listeningUrl.replace(/[^/]*$/, '') + 'available.json')}" defer></script>\n` : '';
 const listen = (r, song) => {
   if (song.audioPrivate) return PRIVATE_NOTE;
-  const links = song.links.map(l => `<a class="listen-link" data-service="${l.service}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join('') + trialLink(song, 'listen-link listen-trial');
+  // 2026-12-09: the song's official distribution links (配信管理) come first; the same URL is never shown twice
+  const own = new Set(song.links.map(l => l.url));
+  const released = releaseLinksOf(song).filter(l => !own.has(l.url) && (own.add(l.url), true))
+    .map(l => `<a class="listen-link" data-service="${l.service}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)} <span aria-hidden="true">↗</span></a>`).join('');
+  const links = released + song.links.map(l => `<a class="listen-link" data-service="${l.service}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)} <span aria-hidden="true">↗</span></a>`).join('') + trialLink(song, 'listen-link listen-trial');
   return links ? `<div class="listen">${links}</div>` : '';
 };
 
@@ -455,23 +508,49 @@ const listen = (r, song) => {
   const cards = songs.map((s, i) => `<li class="work reveal" style="--i:${i}" data-order-new="${i}" data-order-kana="${kanaRank.get(s.id)}" data-order-az="${azRank.get(s.id)}" data-category="${s.category}">
       <a class="work-link" href="${trackUrl(r, s.id)}">
         <span class="work-jacket">${jacket(r, s, { eager: i < 4, small: true })}</span>
-        <span class="work-meta"><span class="work-no">${no(i)}</span>${s === latest ? '<span class="work-new">LATEST</span>' : ''}${s.audioPrivate ? '<span class="work-private">音源非公開</span>' : ''}</span>
+        <span class="work-meta"><span class="work-no">${no(i)}</span>${liveSongs.has(s.id) ? '<span class="work-new work-live">配信中</span>' : ''}${s.audioPrivate ? '<span class="work-private">音源非公開</span>' : ''}</span>
         <span class="work-title" style="--fit:${titleParts(s.title).fit}">${titleParts(s.title).html}</span>
         ${s.aiImpression ? `<span class="work-note">${esc(s.aiImpression)}</span>` : ''}
       </a>${trialLink(s, 'work-trial')}
     </li>`).join('\n    ');
-  // Latest title (finish layout): main title large, a "-subtitle-" or "feat." part on its own line.
-  const rel = (m => m ? { main: m[1], sub: m[2] } : { main: latest.title, sub: null })(latest.title.match(/^(.+?)\s+((?:-|feat\.|～|~).+)$/));
-  const relMain = titleParts(rel.main);
-  const relJa = /[぀-ヿ㐀-鿿]/.test(rel.main);
-  const latestTitle = `<span class="release-title${relJa ? ' is-ja' : ''}">${relMain.html}</span>${rel.sub ? ` <span class="release-subtitle">${esc(rel.sub)}</span>` : ''}`;
+  // 最新配信 (2026-12-09): the newest officially distributed work. Same finish layout as before: main title large,
+  // a "-subtitle-" or "feat." part on its own line. No distributed work = no section at all (no stand-in, no notice).
+  let latestSection = '';
+  if (latestRelease) {
+    const L = latestRelease;
+    const rel = (m => m ? { main: m[1], sub: m[2] } : { main: L.title, sub: null })(L.title.match(/^(.+?)\s+((?:-|feat\.|～|~).+)$/));
+    const relMain = titleParts(rel.main);
+    const relJa = /[぀-ヿ㐀-鿿]/.test(rel.main);
+    const latestTitle = `<span class="release-title${relJa ? ' is-ja' : ''}">${relMain.html}</span>${rel.sub ? ` <span class="release-subtitle">${esc(rel.sub)}</span>` : ''}`;
+    const href = L.kind === 'single' ? trackUrl(r, L.id) : releasesUrl(r, L.id);
+    const art = L.kind === 'single' ? jacket(r, L.song, { eager: true })
+      : `<span class="jacket-fallback">${esc(L.title)}</span>\n        <img src="${releaseJacketUrl(r, L.id)}" width="1254" height="1254" alt="" loading="eager" decoding="async" onerror="this.style.display='none'">`;
+    latestSection = `
+  <section class="latest" id="latest" data-light="${L.kind === 'single' ? L.id : `release-${L.id}`}" aria-labelledby="latest-title">
+    <p class="section-label reveal"><span class="label-en">Latest Release</span><span class="label-ja">最新配信</span></p>
+    <div class="latest-body">
+      <a class="latest-jacket reveal" href="${href}" tabindex="-1" aria-hidden="true">${art}</a>
+      <div class="latest-info reveal">
+        <h2 id="latest-title" style="--fit:${relMain.fit}"><a href="${href}">${latestTitle}</a></h2>
+        ${L.artist ? `<p class="latest-artist">${esc(L.artist)}</p>` : ''}
+        <p class="latest-date"><span class="ld-key">配信開始</span><time datetime="${L.date}">${L.date.replaceAll('-', '.')}</time><span class="ld-kind">${L.kind === 'album' ? 'アルバム' : 'シングル'}</span></p>
+        <div class="listen latest-listen">${L.links.map(l => `<a class="listen-link" data-service="${l.service}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)} <span aria-hidden="true">↗</span></a>`).join('')}</div>
+        <p class="latest-more"><a class="more" href="${releasesUrl(r)}">配信中の作品へ <span aria-hidden="true">→</span></a>${L.kind === 'single' ? `<a class="more" href="${trackUrl(r, L.id)}">作品ページへ <span aria-hidden="true">→</span></a>` : ''}</p>
+      </div>
+    </div>
+  </section>
+`;
+  }
+  // the page's ambient light: the latest release's jacket, otherwise the first song of the works list (as before)
+  const glowKey = latestRelease ? (latestRelease.kind === 'single' ? latestRelease.id : `release-${latestRelease.id}`) : songs[0].id;
+  const glowAttr = latestRelease?.kind === 'album' ? ` style="${glowStyle(releaseJacketUrl(r, latestRelease.id, true))}"` : glowOf(r, latestRelease?.kind === 'single' ? latestRelease.song : songs[0]);
   const historyStrip = historyAlbums.map(a => `<li><a href="${historyUrl(r, a.id)}">
           ${albumTile(r, a)}
           <span class="ht-year">${esc(a.year)}</span><span class="ht-title">${esc(a.title)}</span>
         </a></li>`).join('\n        ');
   await write('index.html', `${head(r, `PIP POPPER（${NAME_KANA}）｜OFFICIAL MUSIC SITE`, ' page-home', { verify: true, homeOpening: true, third: true })}
-<a class="skip" href="#latest">最新楽曲へ移動</a>
-${world(`<div class="glow" data-key="${latest.id}"${glowOf(r, latest)}></div>`)}
+${latestRelease ? '<a class="skip" href="#latest">最新配信へ移動</a>' : '<a class="skip" href="#works">楽曲一覧へ移動</a>'}
+${world(`<div class="glow" data-key="${glowKey}"${glowAttr}></div>`)}
 <p class="rail" aria-hidden="true"><span>PIP POPPER</span><span>OFFICIAL MUSIC SITE</span></p>
 ${topbar(r, true)}
 <main>
@@ -485,27 +564,14 @@ ${topbar(r, true)}
         <span class="logo-width" aria-hidden="true"></span>
       </div>
       <div class="crowd" aria-hidden="true"></div>
-      <a class="cue" href="#latest"><span>SCROLL</span><i aria-hidden="true"></i></a>
+      <a class="cue" href="${latestRelease ? '#latest' : '#works'}"><span>SCROLL</span><i aria-hidden="true"></i></a>
     </div>
   </section>
 
   <section class="statement" aria-label="PIP POPPERについて">
     <p class="reveal">${SITE.home.statement.map(t => `<span>${esc(t)}</span>`).join('')}</p>
   </section>
-
-  <section class="latest" id="latest" data-light="${latest.id}" aria-labelledby="latest-title">
-    <p class="section-label reveal"><span class="label-en">Latest Release</span><span class="label-ja">最新楽曲</span></p>
-    <div class="latest-body">
-      <a class="latest-jacket reveal" href="${trackUrl(r, latest.id)}" tabindex="-1" aria-hidden="true">${jacket(r, latest, { eager: true })}</a>
-      <div class="latest-info reveal">
-        <h2 id="latest-title" style="--fit:${relMain.fit}"><a href="${trackUrl(r, latest.id)}">${latestTitle}</a></h2>
-        ${latest.artist ? `<p class="latest-artist">${esc(latest.artist)}</p>` : ''}
-        ${latest.aiImpression ? `<p class="latest-note"><span class="note-label">AIの感想</span>${esc(latest.aiImpression)}</p>` : ''}
-        <a class="more" href="${trackUrl(r, latest.id)}">作品ページへ <span aria-hidden="true">→</span></a>
-      </div>
-    </div>
-  </section>
-
+${latestSection}
   <section class="works" id="works" aria-labelledby="works-title">
     <header class="works-head reveal">
       <p class="section-label"><span class="label-en">Works</span><span class="label-ja" id="works-title">楽曲一覧</span></p>
@@ -554,7 +620,7 @@ ${topbar(r, false)}
   <section class="track-hero" aria-labelledby="track-title">
     <div class="track-jacket">${jacket(r, s, { eager: true, alt: `${s.title}のジャケット` })}</div>
     <div class="track-head">
-      <p class="track-no"><span>${no(i)}</span>${s === latest ? ' LATEST' : ''}</p>
+      <p class="track-no"><span>${no(i)}</span>${liveSongs.has(s.id) ? ' <span class="track-live">配信中</span>' : ''}</p>
       ${titleTag('h1', s.title, ' id="track-title"')}
       ${s.artist ? `<p class="track-artist">${esc(s.artist)}</p>` : ''}${originOf.has(s.id) ? (a => `\n      <p class="track-origin"><span class="to-key">${a.section === 'other' ? 'OTHER WORKS' : 'HISTORY'}</span><a href="${albumPageUrl(r, a)}">${a.year}年『${esc(a.title)}』収録 <span aria-hidden="true">→</span></a></p>`)(originOf.get(s.id)) : ''}
       ${listen(r, s)}
@@ -848,8 +914,52 @@ ${footer(r, false)}
 `);
 }
 
+// ── 配信中の作品: releases/index.html (2026-12-09) ─────────────────────
+// Works that can be heard on external distribution services (approved in 配信管理). Different from the works list
+// (作品アーカイブ) and from the listening page (サイト内の試聴). Built only while at least one work is distributed.
+if (releases.length) {
+  const r = '../';
+  const cards = releases.map(x => `<li class="release reveal" id="${x.kind === 'album' ? x.id : `single-${x.id}`}">
+      <a class="release-jacket" href="${x.kind === 'single' ? trackUrl(r, x.id) : `#${x.id}`}"${x.kind === 'album' ? ' tabindex="-1" aria-hidden="true"' : ''}>${x.kind === 'single' ? jacket(r, x.song, { small: true, alt: `${x.title}のジャケット` })
+        : `<span class="jacket-fallback">${esc(x.title)}</span>\n        <img src="${releaseJacketUrl(r, x.id, true)}" width="640" height="640" alt="${esc(x.title)}のジャケット" loading="lazy" decoding="async" onerror="this.style.display='none'">`}</a>
+      <div class="release-info">
+        <p class="release-meta"><span class="release-kind">${x.kind === 'album' ? 'Album' : 'Single'}</span><time datetime="${x.date}">${x.date.replaceAll('-', '.')}</time>${x.artist ? `<span>${esc(x.artist)}</span>` : ''}</p>
+        ${titleTag('h2', x.title, ' class="release-name"')}
+        ${x.kind === 'album' ? `<ol class="release-tracks">${x.tracks.map(s => `<li><a href="${trackUrl(r, s.id)}">${esc(s.title)}</a></li>`).join('')}</ol>` : `<p class="release-page"><a href="${trackUrl(r, x.id)}">作品ページへ <span aria-hidden="true">→</span></a></p>`}
+        <div class="listen release-listen">${x.links.map(l => `<a class="listen-link" data-service="${l.service}" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.text)} <span aria-hidden="true">↗</span></a>`).join('')}</div>
+      </div>
+    </li>`).join('\n    ');
+  await write('releases/index.html', `${head(r, '配信中の作品｜PIP POPPER', ' page-track page-about page-releases', { path: 'releases/', description: `PIP POPPER（${NAME_KANA}）の、Spotifyなどの配信サービスで聴ける作品の一覧です。` })}
+<a class="skip" href="#releases">本文へ移動</a>
+${world('')}
+${topbar(r, false)}
+<main class="releases-page" id="releases">
+  <section class="about-hero" aria-labelledby="releases-title">
+    <p class="section-label reveal"><span class="label-en">Releases</span><span class="label-ja" id="releases-title">配信中の作品</span></p>
+    <p class="releases-lead">配信サービスで聴けるPIP POPPERの作品です。すべての作品は<a href="${sec(r, 'works')}">楽曲一覧</a>で紹介しています。</p>
+  </section>
+  <ol class="release-list">
+    ${cards}
+  </ol>
+</main>
+${footer(r, false)}
+${sharedScript}
+</body>
+</html>
+`);
+} else await rm(new URL('releases/index.html', out), { force: true }).then(() => rm(new URL('releases/', out), { recursive: false }).catch(() => {}));
+
 // ── Assets ───────────────────────────────────────────────────────────
 await mkdir(new URL('assets/covers/', out), { recursive: true });
+// 配信アルバムのジャケット: only the albums on the site now; an earlier build's copies of other albums are removed
+{
+  const keep = new Set(releases.filter(x => x.kind === 'album').flatMap(x => [`${x.id}.jpg`, `${x.id}-640.jpg`]));
+  if (keep.size) await mkdir(new URL('assets/releases/', out), { recursive: true });
+  for (const x of releases.filter(x => x.kind === 'album')) for (const [src, dst] of [['cover-web', ''], ['cover-640', '-640']])
+    await copyFile(new URL(`releases/${x.id}/${src}.jpg`, root), new URL(`assets/releases/${x.id}${dst}.jpg`, out));
+  for (const f of await readdir(new URL('assets/releases/', out)).catch(() => []))
+    if (/^album-[0-9a-f]{6,12}(-640)?\.jpg$/.test(f) && !keep.has(f)) await rm(new URL(`assets/releases/${f}`, out), { force: true });
+}
 if (PRIVATE_URL) await copyFile(new URL('src/optout.js', root), new URL('assets/optout.js', out));
 if (WEB_ANALYTICS_TOKEN) await copyFile(new URL('src/analytics.js', root), new URL('assets/analytics.js', out));
 await mkdir(new URL('assets/history/', out), { recursive: true });
@@ -877,7 +987,7 @@ for (const s of songs) {
   await copyFile(new URL(`${s.id}/cover-640.jpg`, trackDir), new URL(`assets/covers/${s.id}-640.jpg`, out));
 }
 // ── sitemap.xml / robots.txt (rebuilt every time, so new songs are always included) ──
-const SITEMAP_PATHS = ['', 'about/', 'history/', 'other-works/', ...songs.map(s => `tracks/${s.id}/`)];
+const SITEMAP_PATHS = ['', 'about/', 'history/', 'other-works/', ...(releases.length ? ['releases/'] : []), ...songs.map(s => `tracks/${s.id}/`)];
 await write('sitemap.xml', `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
 ${SITEMAP_PATHS.map(p => `  <url><loc>${esc(pageUrl(p))}</loc></url>`).join('\n')}
@@ -901,4 +1011,4 @@ Sitemap: ${pageUrl('sitemap.xml')}
 if (!await exists(new URL('.nojekyll', out))) await writeFile(new URL('.nojekyll', out), '');
 // Recurrence guard: no audio folder may remain in the published output.
 if (await exists(new URL('assets/audio/', out))) throw new Error(`公開フォルダーに音源フォルダーが残っています: ${fileURLToPath(new URL('assets/audio/', out))}`);
-console.log(`Built ${songs.length} songs into ${fileURLToPath(out)} — latest: ${latest.title}; audio: none (never on the official site)`);
+console.log(`Built ${songs.length} songs into ${fileURLToPath(out)} — releases: ${releases.length}${latestRelease ? `, latest release: ${latestRelease.title} (${latestRelease.date})` : ' (no 最新配信 section)'}; audio: none (never on the official site)`);

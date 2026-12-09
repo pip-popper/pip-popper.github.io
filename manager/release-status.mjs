@@ -76,8 +76,14 @@ export function releaseView(rows, filter='all', query='') {
   const q=query.trim().toLowerCase();
   return {counts,rows:rows.filter(r=>(filter==='all'||r.classification===filter)&&(!q||`${r.title} ${r.id}`.toLowerCase().includes(q)))};
 }
+// 2026-12-09: distribution URLs are registered only in 配信管理 (.manager/distribution.json). This screen shows them (read only);
+// URLs typed here before stay in this record untouched and are offered to 配信管理 as values to take in.
+async function distributionLinks(root) {
+  try { const d=JSON.parse(await readFile(path.join(root,'.manager','distribution.json'),'utf8')); return new Map(Object.entries(d.songs??{}).map(([id,r])=>[id,(r.services??[]).filter(s=>s.url).map(s=>({service:s.service,url:s.url,state:s.state,...(s.label?{label:s.label}:{})}))])); }
+  catch { return new Map(); }
+}
 export async function listReleaseStatus(root, privateRows=null) {
-  const store=await readStore(root), rows=await readPublic(root);
+  const store=await readStore(root), rows=await readPublic(root), dist=await distributionLinks(root);
   if(privateRows!==null)for(const p of privateRows){const prior=rows.get(p.id);rows.set(p.id,{...(prior??{id:p.id,title:p.title,site:false,publicLyrics:false,sourceLinks:[]}),private:true,privateLyrics:p.privateLyrics});}
   for(const [id,saved] of Object.entries(store.data.records))if(!rows.has(id))rows.set(id,{id,title:saved.title,site:false,publicLyrics:false,sourceLinks:[],savedOnly:true});
   for(const registration of await listRegistrations(root))if(!rows.has(registration.id))rows.set(registration.id,{id:registration.id,title:registration.title,site:false,publicLyrics:false,sourceLinks:[],registration});
@@ -85,7 +91,7 @@ export async function listReleaseStatus(root, privateRows=null) {
     const saved=Object.hasOwn(store.data.records,row.id)?store.data.records[row.id]:null;
     const draft=row.registration;
     const classification=draft?.classification??saved?.classification??'unknown', lyricsScope=draft?(draft.lyricsScope==='hidden'?'none':draft.lyricsScope):saved?.lyricsScope??'unknown';
-    const links=draft?.links??saved?.links??row.sourceLinks;
+    const links=dist.get(row.id)??[], legacyLinks=draft?[]:(saved?.links??[]);
     const privatePresent=privateRows===null?null:!!row.private;
     const privateLyrics=privatePresent===null?null:!!row.privateLyrics;
     const warnings=[];
@@ -99,13 +105,13 @@ export async function listReleaseStatus(root, privateRows=null) {
     if((lyricsScope==='public'||lyricsScope==='both')&&!row.publicLyrics)warnings.push('指定した歌詞範囲と、公式サイトのローカル資料で確認できた歌詞が一致していません。');
     if((lyricsScope==='private'||lyricsScope==='both')&&privateLyrics===false)warnings.push('指定した歌詞範囲と、取得したPRIVATE歌詞の登録状態が一致していません。');
     if(draft)warnings.unshift('新曲登録の準備記録。現時点で公開・音源登録されていません。編集は新曲登録画面で行います。');
-    return {id:row.id,title:row.title,classification,lyricsScope,links,sourceLinks:row.sourceLinks,site:row.site,publicLyrics:row.publicLyrics,privatePresent,privateLyrics,saved:!!saved,savedOnly:!!row.savedOnly,warnings,...(draft?{registrationState:draft.state}:{})};
+    return {id:row.id,title:row.title,classification,lyricsScope,links,legacyLinks,sourceLinks:row.sourceLinks,site:row.site,publicLyrics:row.publicLyrics,privatePresent,privateLyrics,saved:!!saved,savedOnly:!!row.savedOnly,warnings,...(draft?{registrationState:draft.state}:{})};
   }).sort((a,b)=>a.title.localeCompare(b.title,'ja')||a.id.localeCompare(b.id));
   return {rev:store.rev,privateLoaded:privateRows!==null,...releaseView(result)};
 }
 export async function saveReleaseStatus(root, privateRows, input) {
   if(!input||!ID.test(input.id??'')||input.confirm!==true||!RELEASE_CLASSES.includes(input.classification)||!LYRIC_SCOPES.includes(input.lyricsScope))return {status:400,body:{error:'対象曲と公開区分・歌詞範囲を確認してください。'}};
-  let links;try{links=normalizeLinks(input.links);}catch(e){return {status:400,body:{error:e.message}};}
+  // 2026-12-09: 配信URLは配信管理で登録する。ここでは受け付けず、以前この記録に入力された値はそのまま残す。
   const store=await readStore(root);
   if(input.rev!==store.rev)return {status:409,body:{error:'別の画面で変更されています。入力を控えて再読み込みしてください。'}};
   const view=await listReleaseStatus(root,privateRows);
@@ -113,7 +119,8 @@ export async function saveReleaseStatus(root, privateRows, input) {
   const row=view.rows.find(r=>r.id===input.id);
   if(!row)return {status:404,body:{error:'対象曲が確認できません。曲一覧を再読み込みしてください。'}};
   if(row.registrationState)return {status:409,body:{error:'新曲の設定は新曲登録画面で編集してください。'}};
-  store.data.records[input.id]={title:row.title,classification:input.classification,lyricsScope:input.lyricsScope,links,updatedAt:new Date().toISOString()};
+  const keep=Object.hasOwn(store.data.records,input.id)?store.data.records[input.id].links:[];
+  store.data.records[input.id]={title:row.title,classification:input.classification,lyricsScope:input.lyricsScope,links:keep,updatedAt:new Date().toISOString()};
   const directory=path.dirname(store.file);await mkdir(directory,{recursive:true});
   const stamp=randomUUID();
   if(store.text!==null){const backup=path.join(directory,'release-status-backups');await mkdir(backup,{recursive:true});await copyFile(store.file,path.join(backup,`${stamp}.json`));}
