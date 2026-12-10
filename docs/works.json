@@ -1,5 +1,10 @@
 [
  {
+  "id": "life-goes-on",
+  "title": "Life gose on!",
+  "cover": "https://pip-popper.github.io/assets/covers/life-goes-on-640.jpg"
+ },
+ {
   "id": "kizuna",
   "title": "KIZUNA",
   "cover": "https://pip-popper.github.io/assets/covers/kizuna-640.jpg"
