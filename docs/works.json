@@ -1,5 +1,10 @@
 [
  {
+  "id": "wedding-gift",
+  "title": "Wedding Gift",
+  "cover": "https://pip-popper.github.io/assets/covers/wedding-gift-640.jpg"
+ },
+ {
   "id": "sing-out",
   "title": "SING OUT",
   "cover": "https://pip-popper.github.io/assets/covers/sing-out-640.jpg"
