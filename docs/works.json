@@ -1,5 +1,10 @@
 [
  {
+  "id": "sing-out",
+  "title": "SING OUT",
+  "cover": "https://pip-popper.github.io/assets/covers/sing-out-640.jpg"
+ },
+ {
   "id": "top-secret",
   "title": "TOP SECRET",
   "cover": "https://pip-popper.github.io/assets/covers/top-secret-640.jpg"
