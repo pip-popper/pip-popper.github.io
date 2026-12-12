@@ -212,7 +212,7 @@ main { position: relative; z-index: 1; }
 .track-head { display: grid; justify-items: start; gap: 20px; padding-bottom: 2%; }
 .track-no { font: 600 12px/1 var(--f-body); letter-spacing: .3em; color: #ffd9da; }
 .track-no span { font: italic 500 30px/1 var(--f-en); letter-spacing: 0; color: var(--red); margin-right: 14px; }
-.track-head h1 { --t-max: clamp(38px, 5.4vw, 96px); font: 800 min(var(--t-max), calc(100cqi / var(--fit, 6) * .96))/1.15 var(--f-head); letter-spacing: .02em; line-break: strict; word-break: keep-all; overflow-wrap: normal; text-wrap: balance;
+.track-head h1 { --t-max: clamp(38px, 5.4vw, 96px); font: 800 min(var(--t-max), calc(100cqi / var(--fit, 6) * .96))/1.15 var(--f-head); letter-spacing: .02em; line-break: strict; word-break: keep-all; overflow-wrap: normal; text-wrap: wrap;
   text-shadow: 0 4px 40px rgba(0,0,0,.8); }
 .track-artist { font: 500 14px/1 var(--f-en); letter-spacing: .4em; text-transform: uppercase; color: #ddd5cf; }
 .listen { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 8px; justify-self: stretch; }
