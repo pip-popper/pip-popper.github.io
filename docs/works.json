@@ -1,5 +1,10 @@
 [
  {
+  "id": "check-one-two",
+  "title": "Check 1.2",
+  "cover": "https://pip-popper.github.io/assets/covers/check-one-two-640.jpg"
+ },
+ {
   "id": "appeal-of-the-memory",
   "title": "Appeal of the memory",
   "cover": "https://pip-popper.github.io/assets/covers/appeal-of-the-memory-640.jpg"
