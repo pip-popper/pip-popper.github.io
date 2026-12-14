@@ -31,8 +31,8 @@ import { registrationAction, listRegistrations, images as checkImages } from './
 import { albumRegistrationAction, listAlbumRegistrations, adoptionSource, markAlbumAdopted, albumGet, ALBUM_SLUG } from './album-registration.mjs';
 import { validReading } from '../private/worker/src/song-order.js';
 import { createAnalytics } from './analytics.mjs';
-import { listDistribution, saveSong as saveDistributionSong, saveAlbum as saveDistributionAlbum, removeAlbum as removeDistributionAlbum, saveIntro, resyncPublic, listBackups as distributionBackups, restoreBackup as restoreDistribution, PUBLIC_FILE as RELEASES_FILE, NEWS_STATES } from './distribution.mjs';
-import { serviceName } from '../src/release-services.mjs';
+import { listDistribution, saveSong as saveDistributionSong, saveAlbum as saveDistributionAlbum, removeAlbum as removeDistributionAlbum, saveIntro, resyncPublic, listBackups as distributionBackups, restoreBackup as restoreDistribution, PUBLIC_FILE as RELEASES_FILE } from './distribution.mjs';
+import { serviceName, PUBLIC_ACTIVITY_LABELS } from '../src/release-services.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
@@ -377,7 +377,7 @@ async function describeReleases(code) {
   };
   const previousNews = groupNews(before.news), nextNews = groupNews(now.news);
   const newsText = entries => entries.map(entry => [
-    NEWS_STATES[entry.status], entry.distributor, entry.service,
+    PUBLIC_ACTIVITY_LABELS[entry.status], entry.distributor, entry.service,
     ...[['記録日',entry.eventDate],['申請日',entry.appliedAt],['審査結果日',entry.decidedAt],
       ['配信予定日',entry.scheduledDate],['配信開始日',entry.startDate],['配信停止日',entry.endedAt]]
       .filter(([,value]) => value).map(([label,value]) => `${label} ${value}`),

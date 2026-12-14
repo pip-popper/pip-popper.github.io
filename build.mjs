@@ -13,7 +13,7 @@ import { assertArchiveApproval } from './public-listening/approval.mjs';
 import { displayText } from './private/worker/src/display-text.js';
 import { readDisplay, noticeText } from './src/track-display.mjs';
 import { readCategory, CATEGORIES } from './src/track-category.mjs';
-import { checkReleaseLink, serviceName, isDate } from './src/release-services.mjs';
+import { checkReleaseLink, serviceName, isDate, PUBLIC_ACTIVITY_LABELS } from './src/release-services.mjs';
 
 const root = new URL('./', import.meta.url);
 const argv = process.argv.slice(2);
@@ -146,15 +146,14 @@ const releaseFile = new URL('content/releases.json', root);
 const releaseInput = await exists(releaseFile) ? JSON.parse(await readFile(releaseFile, 'utf8')) : { pinned: null, releases: [] };
 if (!releaseInput || typeof releaseInput !== 'object' || Array.isArray(releaseInput) || Object.keys(releaseInput).some(k => !['pinned', 'releases', 'news', 'intro'].includes(k)) || !Array.isArray(releaseInput.releases))
   throw new Error('content/releases.json の形式が正しくありません（許可されていない項目があります）');
-const newsLabels = { submitted: '配信申請中', reviewing: '審査中', passed: '審査通過', preparing: '配信準備中',
-  scheduled: '配信予定日確定', live: '配信中', rejected: '審査不通過', excluded: '配信対象外', resubmitted: '再申請中', ended: '配信停止・終了' };
-const upcoming = new Set(['submitted', 'reviewing', 'passed', 'preparing', 'scheduled', 'resubmitted']);
+const challenging = new Set(['submitted', 'reviewing', 'resubmitted']);
+const upcoming = new Set(['passed', 'preparing', 'scheduled']);
 const newsTextFields = ['title','eventDate','appliedAt','decidedAt','scheduledDate','startDate','endedAt','distributor','service','url','preorder','publicNote'];
 const newsFlags = ['top','current','noReason','jacket'];
 const releaseNews = releaseInput.news ?? [];
 if (!Array.isArray(releaseNews) || releaseInput.intro !== undefined && typeof releaseInput.intro !== 'string') throw new Error('配信活動記録の形式が正しくありません。');
 for (const entry of releaseNews) {
-  if (!entry || !Object.hasOwn(newsLabels, entry.status) || !['single','album'].includes(entry.kind) ||
+  if (!entry || !Object.hasOwn(PUBLIC_ACTIVITY_LABELS, entry.status) || !['single','album'].includes(entry.kind) ||
       typeof entry.id !== 'string' || !/^[a-z0-9][a-z0-9-]*$/.test(entry.id) ||
       Object.keys(entry).some(k => !['kind','id','status',...newsTextFields,...newsFlags].includes(k)) ||
       newsTextFields.some(k => entry[k] !== undefined && typeof entry[k] !== 'string') ||
@@ -355,15 +354,14 @@ const world = glows => `<div class="world" aria-hidden="true">
 const sec = (r, hash) => r === null ? `#${hash}` : `${homeUrl(r)}#${hash}`;
 const topbar = (r, onHome) => `<header class="topbar">
   <a class="topbar-brand" href="${onHome ? '#top' : homeUrl(r)}" aria-label="PIP POPPER トップ">${wordmark('span')}</a>
-${onHome ? `${latestRelease ? '  <a class="mobile-latest" href="#latest">最新配信</a>\n' : ''}  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">
+${onHome ? `  <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="site-navigation">
     <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true">
       <path class="menu-open-icon" d="M1 4h14M1 8h14M1 12h14"/>
       <path class="menu-close-icon" d="m3 3 10 10M13 3 3 13"/>
     </svg>
     メニュー
   </button>\n` : ''}  <nav ${onHome ? 'id="site-navigation" ' : ''}aria-label="サイト内">
-${latestRelease ? `    <a class="nav-latest" href="${onHome ? '#latest' : sec(r, 'latest')}">最新配信</a>
-    <a class="nav-releases" href="${releasesUrl(r)}">配信中の作品</a>\n` : ''}    <a href="${onHome ? '#works' : sec(r, 'works')}">楽曲一覧</a>
+    <a href="${onHome ? '#works' : sec(r, 'works')}">楽曲一覧</a>
     <a class="nav-distribution" href="${releasesUrl(r)}">配信情報</a>
     <a class="nav-history" href="${historyUrl(r)}">ヒストリー</a>
     <a class="nav-other" href="${otherUrl(r)}">その他の作品</a>
@@ -524,13 +522,13 @@ function activitySections(r, home) {
     return [{ ...entry, song, title: song?.title ?? entry.title }];
   });
   const card = x => {
-    const dates = [['申請日',x.appliedAt],['審査結果日',x.decidedAt],['配信予定日',x.scheduledDate],
+    const dates = [['申請日',x.appliedAt],['審査結果日',x.decidedAt],['配信予定日',challenging.has(x.status) ? '' : x.scheduledDate],
       ['配信開始日',x.startDate],['配信停止日',x.endedAt],['記録日',x.eventDate]];
     return `<li class="release distribution-entry">
       ${x.song ? `<a class="release-jacket" href="${trackUrl(r,x.id)}">${jacket(r,x.song,{small:true,alt:x.title+'のジャケット'})}</a>` :
         x.jacket ? `<div class="release-jacket"><img src="${releaseJacketUrl(r,x.id,true)}" alt="${esc(x.title)}のジャケット" loading="lazy"></div>` : ''}
       <div class="release-info"><h3>${x.song ? `<a href="${trackUrl(r,x.id)}">${esc(x.title)}</a>` : esc(x.title)}</h3>
-      <p>${newsLabels[x.status]}${x.distributor ? ` · 配信事業者：${esc(x.distributor)}` : ''}${x.service ? ` · 配信先：${esc(x.service)}` : ''}</p>
+      <p>${PUBLIC_ACTIVITY_LABELS[x.status]}${x.distributor ? ` · 配信事業者：${esc(x.distributor)}` : ''}${x.service ? ` · 配信先：${esc(x.service)}` : ''}</p>
       ${dates.filter(([,value]) => value).map(([label,value]) => `<p>${label} <time datetime="${esc(value)}">${esc(value)}</time></p>`).join('')}
       ${x.status === 'rejected' && x.noReason ? '<p>詳細理由の通知なし</p>' : ''}
       ${x.publicNote ? `<p class="distribution-description">${esc(x.publicNote)}</p>` : ''}
@@ -542,10 +540,13 @@ function activitySections(r, home) {
     <h2 class="section-label">${en ? `<span class="label-en">${en}</span>` : ''}<span class="label-ja">${title}</span></h2>
     <ol class="release-list">${list.map(card).join('')}</ol>
     ${home ? `<a class="more" href="${releasesUrl(r)}">すべての配信情報へ →</a>` : ''}</section>` : '';
+  const challenges = entries.filter(x => x.current && challenging.has(x.status));
   const coming = entries.filter(x => x.current && upcoming.has(x.status));
-  if (home) return section('coming-soon','配信予定',coming.filter(x => x.top).slice(0,4),'Coming Soon') +
-    section('distribution-news','配信情報',entries.filter(x => x.top && !(x.current && upcoming.has(x.status))).slice(0,4),'Distribution News');
-  return section('coming-soon','配信予定・申請中',coming) +
+  const challengeSection = section('distribution-challenges', '配信チャレンジ中',
+    home ? challenges.filter(x => x.top).slice(0, 4) : challenges);
+  if (home) return challengeSection + section('coming-soon','配信予定',coming.filter(x => x.top).slice(0,4),'Coming Soon') +
+    section('distribution-news','配信情報',entries.filter(x => x.top && !(x.current && (challenging.has(x.status) || upcoming.has(x.status)))).slice(0,4),'Distribution News');
+  return challengeSection + section('coming-soon','配信予定',coming) +
     section('current-distribution','配信中',entries.filter(x => x.current && x.status === 'live')) +
     section('rejected','審査不通過',entries.filter(x => x.current && x.status === 'rejected')) +
     section('excluded','配信対象外',entries.filter(x => x.current && x.status === 'excluded')) +

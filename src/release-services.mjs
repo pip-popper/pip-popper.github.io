@@ -31,6 +31,12 @@ export const STATUS = {
   none: '未申請', candidate: '配信候補', review: '申請中・審査中', passed: '審査通過', scheduled: '配信予定',
   live: '配信中', rejected: '審査不通過', ended: '配信停止・終了', excluded: '配信候補から除外',
 };
+// Display labels for approved activity records on the official site and its publication review.
+export const PUBLIC_ACTIVITY_LABELS = {
+  submitted: '配信チャレンジ中', reviewing: '配信チャレンジ中', resubmitted: '再チャレンジ中',
+  passed: '審査通過', preparing: '配信準備中', scheduled: '配信予定日確定',
+  live: '配信中', rejected: '審査不通過', excluded: '配信対象外', ended: '配信停止・終了',
+};
 export const STATUS_ORDER = ['live', 'scheduled', 'passed', 'review', 'rejected', 'candidate', 'none', 'ended', 'excluded'];
 export const DATE = /^\d{4}-\d{2}-\d{2}$/;
 export const isDate = v => DATE.test(v) && !Number.isNaN(Date.parse(`${v}T00:00:00Z`)) && new Date(`${v}T00:00:00Z`).toISOString().slice(0, 10) === v;

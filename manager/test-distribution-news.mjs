@@ -45,7 +45,9 @@ await test('one pending application; date and services remain unconfirmed', asyn
   assert.equal(response.status, 200, response.body.error);
   build();
   const home = await read('docs/index.html');
-  assert.match(home, /id="coming-soon"/);
+  assert.match(home, /id="distribution-challenges"/);
+  assert.match(home, /配信チャレンジ中/);
+  assert.doesNotMatch(home, /id="coming-soon"|配信申請中|審査中/);
   assert.match(home, /就職活動/);
   assert.doesNotMatch(home, /id="latest"|配信予定日 <time/);
 });
@@ -82,7 +84,20 @@ await test('history, distinct destinations, published choices and private reason
   assert.match(home, /id="latest"/);
   assert.match(home, /id="coming-soon"/);
   assert.match(home, /id="distribution-news"/);
-  for (const needle of ['審査不通過', '詳細理由の通知なし', '配信対象外', '再申請中', '配信停止・終了', '審査通過',
+  assert.match(home, /id="distribution-challenges"/);
+  assert.doesNotMatch(page, /配信予定・申請中|配信申請中|審査中|再申請中/);
+  const menu = home.match(/<header class="topbar[\s\S]*?<\/header>/)?.[0];
+  assert.ok(menu);
+  assert.equal([...menu.matchAll(/class="nav-distribution"/g)].length, 1);
+  assert.doesNotMatch(menu, /mobile-latest|nav-latest|nav-releases/);
+  const challenge = page.match(/id="distribution-challenges"[\s\S]*?<\/section>/)?.[0];
+  const scheduled = page.match(/id="coming-soon"[\s\S]*?<\/section>/)?.[0];
+  assert.match(challenge, /配信チャレンジ中/);
+  assert.match(challenge, /再チャレンジ中/);
+  assert.doesNotMatch(challenge, /配信予定日/);
+  assert.match(scheduled, /2026-12-31/);
+  assert.doesNotMatch(scheduled, /チャレンジ中/);
+  for (const needle of ['審査不通過', '詳細理由の通知なし', '配信対象外', '再チャレンジ中', '配信停止・終了', '審査通過',
     '配信準備中', '配信予定日確定', '試験 A', '試験 B', intro, '&lt;確認済み&gt;']) assert.ok(page.includes(needle), needle);
   assert.doesNotMatch(page, /INTERNAL-TOKEN|UNAPPROVED|<確認済み>/);
   assert.ok(existsSync(path.join(output, 'tracks', song, 'index.html')));

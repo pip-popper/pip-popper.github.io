@@ -265,7 +265,7 @@ try {
   ok(r.status === 200 && g(BARE, 'rev-parse', 'main').stdout === publishedBeforeNews,
     '配信申請記録の保存のみでは公開しない');
   st = await state();
-  ok(st.changes.items.some(c => c.label === '配信活動記録' && c.after.includes('配信申請中') && !c.after.includes('PRIVATE-NEWS-ONLY')),
+  ok(st.changes.items.some(c => c.label === '配信活動記録' && c.after.includes('配信チャレンジ中') && !c.after.includes('PRIVATE-NEWS-ONLY')),
     '公開確認に配信申請と事業者が表示され、内部メモを含まない');
   const goodJson = read('content/releases.json');
   const privateJson = read('.manager/distribution.json');

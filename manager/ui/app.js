@@ -1131,7 +1131,9 @@
         } }));
       }
       paint();
-      return box;
+      return el('div', {},
+        el('p', { className: 'note', textContent: '公開ページでは「配信申請中」「審査中」を「配信チャレンジ中」、「再申請中」を「再チャレンジ中」と表示します。' }),
+        box);
     }
     function introBox() {
       const input = el('textarea', { value: data.intro, maxLength: 6000, rows: 7 });
