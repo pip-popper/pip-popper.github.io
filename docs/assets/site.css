@@ -451,3 +451,8 @@ main { position: relative; z-index: 1; }
   .page-releases .topbar nav:has(.nav-distribution) :is(.nav-about, .nav-message) { display: inline; }
   .page-releases .releases-page { padding-top: max(130px, calc(64px + 10svh)); }
 }
+
+/* Keep long titles stable in the compact distribution layouts. */
+@media (max-width: 360px) {
+  .latest h2, .work-title, .page-releases .release-name { text-wrap: wrap; }
+}
