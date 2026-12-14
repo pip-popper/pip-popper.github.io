@@ -257,7 +257,39 @@ try {
   const log = existsSync(path.join(WORK, '.manager', 'manager.log')) ? read('.manager/manager.log') : '';
   ok(!SECRETS.some(s => log.includes(s)) && !log.includes('FICTIONAL-A'), 'ログに入力内容（理由・メモ・URL）を残さない', 'なし', SECRETS.filter(s => log.includes(s)).join(',') || 'なし');
 
-  console.log('15. 生成プログラムの検査（公開用データに知らない項目があれば止まる）');
+  console.log('15. 配信活動記録の公開とプレビュー失敗');
+  const publishedBeforeNews = g(BARE, 'rev-parse', 'main').stdout;
+  const localBeforeNews = tracksHash();
+  r = await saveSong(D, { activity: [{ status: 'submitted', distributor: '試験配信事業者',
+    publish: true, top: true, current: true, privateNote: 'PRIVATE-NEWS-ONLY' }] });
+  ok(r.status === 200 && g(BARE, 'rev-parse', 'main').stdout === publishedBeforeNews,
+    '配信申請記録の保存のみでは公開しない');
+  st = await state();
+  ok(st.changes.items.some(c => c.label === '配信活動記録' && c.after.includes('配信申請中') && !c.after.includes('PRIVATE-NEWS-ONLY')),
+    '公開確認に配信申請と事業者が表示され、内部メモを含まない');
+  const goodJson = read('content/releases.json');
+  const privateJson = read('.manager/distribution.json');
+  const invalidNews = JSON.parse(goodJson);
+  invalidNews.news[0].privateNote = 'must be rejected by builder';
+  writeFileSync(path.join(WORK,'content/releases.json'), JSON.stringify(invalidNews));
+  try {
+    r = await preview();
+    ok(r.status === 400 && tracksHash() === localBeforeNews && read('.manager/distribution.json') === privateJson &&
+      g(BARE, 'rev-parse', 'main').stdout === publishedBeforeNews,
+      'プレビュー失敗時に曲・非公開データと送信先が変わらない');
+  } finally {
+    writeFileSync(path.join(WORK,'content/releases.json'), goodJson);
+  }
+  r = await preview();
+  ok(r.status === 200 && pv('releases/index.html').includes('試験配信事業者'), '修正後に公開プレビューを再生成できる');
+  r = await call('/api/publish', { confirm: true, summary: '検証用の活動記録' });
+  const remoteNews = g(BARE, 'show', 'main:content/releases.json').stdout;
+  const remotePage = g(BARE, 'show', 'main:docs/releases/index.html').stdout;
+  ok(r.status === 200 && remoteNews.includes('試験配信事業者') && remotePage.includes('試験配信事業者') &&
+    !remoteNews.includes('PRIVATE-NEWS-ONLY') && !remotePage.includes('PRIVATE-NEWS-ONLY'),
+    '承認した配信申請のみ模擬GitHubへ公開し、内部メモは送信しない');
+
+  console.log('16. 生成プログラムの検査（公開用データに知らない項目があれば止まる）');
   const rel2 = releases(); rel2.releases[0].memo = 'x';
   writeFileSync(path.join(WORK, 'content', 'releases.json'), JSON.stringify(rel2));
   const b = spawnSync(process.execPath, [path.join(WORK, 'build.mjs'), '--out', path.join(TMP, 'out-bad')], { cwd: WORK, encoding: 'utf8' });

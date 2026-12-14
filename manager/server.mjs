@@ -31,7 +31,7 @@ import { registrationAction, listRegistrations, images as checkImages } from './
 import { albumRegistrationAction, listAlbumRegistrations, adoptionSource, markAlbumAdopted, albumGet, ALBUM_SLUG } from './album-registration.mjs';
 import { validReading } from '../private/worker/src/song-order.js';
 import { createAnalytics } from './analytics.mjs';
-import { listDistribution, saveSong as saveDistributionSong, saveAlbum as saveDistributionAlbum, removeAlbum as removeDistributionAlbum, saveIntro, resyncPublic, listBackups as distributionBackups, restoreBackup as restoreDistribution, PUBLIC_FILE as RELEASES_FILE } from './distribution.mjs';
+import { listDistribution, saveSong as saveDistributionSong, saveAlbum as saveDistributionAlbum, removeAlbum as removeDistributionAlbum, saveIntro, resyncPublic, listBackups as distributionBackups, restoreBackup as restoreDistribution, PUBLIC_FILE as RELEASES_FILE, NEWS_STATES } from './distribution.mjs';
 import { serviceName } from '../src/release-services.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -366,6 +366,33 @@ async function describeReleases(code) {
   }
   for (const [k, b] of B) if (!N.has(k)) out.push({ path: ['releases', k], before: `掲載中（配信開始 ${b.date}）`, after: '公式サイトから外す', item: await name(b), label: '公式サイトの配信情報' });
   if (JSON.stringify(before.pinned ?? null) !== JSON.stringify(now.pinned ?? null)) out.push({ path: ['releases', 'pinned'], before: before.pinned ? '固定あり' : '自動（配信開始日が新しい作品）', after: now.pinned ? '固定あり' : '自動（配信開始日が新しい作品）', item: '最新配信', label: '表示する作品の選び方' });
+  const groupNews = entries => {
+    const groups = new Map();
+    for (const entry of entries ?? []) {
+      const id = `${entry.kind}:${entry.id}`;
+      if (!groups.has(id)) groups.set(id, []);
+      groups.get(id).push(entry);
+    }
+    return groups;
+  };
+  const previousNews = groupNews(before.news), nextNews = groupNews(now.news);
+  const newsText = entries => entries.map(entry => [
+    NEWS_STATES[entry.status], entry.distributor, entry.service,
+    ...[['記録日',entry.eventDate],['申請日',entry.appliedAt],['審査結果日',entry.decidedAt],
+      ['配信予定日',entry.scheduledDate],['配信開始日',entry.startDate],['配信停止日',entry.endedAt]]
+      .filter(([,value]) => value).map(([label,value]) => `${label} ${value}`),
+    entry.url, entry.preorder, entry.publicNote, entry.noReason ? '詳細理由の通知なし' : '',
+    entry.top ? 'トップに掲載' : '', entry.current ? '現況' : '履歴',
+  ].filter(Boolean).join(' · ')).join('\n');
+  for (const id of new Set([...previousNews.keys(), ...nextNews.keys()])) {
+    const previous = previousNews.get(id) ?? [], next = nextNews.get(id) ?? [];
+    if (JSON.stringify(previous) === JSON.stringify(next)) continue;
+    const entry = next[0] ?? previous[0];
+    out.push({ path: ['news', id], before: newsText(previous), after: next.length ? newsText(next) : '公式サイトから外す',
+      item: await name({ ...entry, song: entry.id }), label: '配信活動記録' });
+  }
+  if ((before.intro ?? '') !== (now.intro ?? '')) out.push({ path: ['intro'], before: before.intro || '基本説明文',
+    after: now.intro || '基本説明文', item: '配信情報ページ', label: '公開用説明文' });
   return out.length ? out : [{ path: ['releases'], before: '', after: '（表示に変わりはありません）', item: '公式サイトの配信情報', label: 'ファイルの整形' }];
 }
 
