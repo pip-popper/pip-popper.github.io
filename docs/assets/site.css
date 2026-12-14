@@ -436,3 +436,13 @@ main { position: relative; z-index: 1; }
 /* 2026-11-25: LISTEN｜音楽を聴く in the main menu — on narrow screens only "LISTEN" */
 @media (max-width: 760px) { .topbar .nav-listen-ja { display: none; } }
 @media (max-width: 400px) { .topbar nav[aria-label] { column-gap: 6px !important; } }   /* room for LISTEN beside PRIVATE on 360px phones (page styles set the gap later) */
+
+
+.distribution-section { max-width: 1320px; padding: 6svh var(--gutter); margin-inline: auto; }
+.releases-page .distribution-section { padding-inline: 0; }
+.distribution-description { white-space: pre-line; overflow-wrap: anywhere; }
+.distribution-entry h3, .distribution-entry p { overflow-wrap: anywhere; }
+.distribution-entry:not(:has(.release-jacket)) { grid-template-columns: minmax(0, 1fr); }
+@media (max-width: 1100px) {
+  .topbar nav:has(.nav-distribution) { flex-wrap: wrap; row-gap: 4px; }
+}

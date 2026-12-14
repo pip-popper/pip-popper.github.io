@@ -6,6 +6,7 @@
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 400 15px/1.7 var(--f); }
+body { display: grid; grid-template-rows: auto minmax(0, 1fr); overflow: hidden; }
 button, input, textarea { font: inherit; color: inherit; }
 button { cursor: pointer; padding: 8px 16px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel2); }
 button:hover:not(:disabled) { border-color: rgba(255, 255, 255, .35); }
@@ -20,9 +21,9 @@ button.quiet { background: none; }
 .brand small { margin-left: 10px; font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: .1em; }
 .status { flex: 1; margin: 0; font-size: 13px; color: var(--muted); }
 .status.dirty { color: var(--warn); }
-.bar-actions { display: flex; gap: 8px; }
+.bar-actions { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
 
-.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); height: calc(100% - 59px); }
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); min-height: 0; }
 .side { overflow: auto; padding: 16px 14px 40px; border-right: 1px solid var(--line); background: var(--panel); }
 .side input { width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); }
 .side h2 { margin: 22px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .14em; color: var(--muted); }
@@ -40,7 +41,7 @@ button.quiet { background: none; }
 .welcome .kinds ul { margin: 0; padding-left: 1.2em; font-size: 13px; }
 @media (max-width: 900px) { .welcome .kinds { grid-template-columns: 1fr; } }
 
-.main { overflow: auto; padding: 26px 34px 80px; }
+.main { min-height: 0; min-width: 0; overflow: auto; padding: 26px 34px 80px; }
 .welcome { max-width: 760px; }
 .welcome h2 { font-size: 20px; }
 .welcome li { margin: 6px 0; }
@@ -83,7 +84,7 @@ dialog h2 { margin: 0; padding: 18px 22px 10px; font-size: 18px; }
 .toast { position: fixed; right: 20px; bottom: 20px; z-index: 20; max-width: 420px; padding: 12px 16px; border-radius: 8px; background: var(--panel2); border: 1px solid var(--line); box-shadow: 0 10px 30px #0008; }
 .toast.ok { border-color: var(--ok); }
 .toast.bad { border-color: var(--red); }
-@media (max-width: 800px) { .layout { grid-template-columns: 1fr; height: auto; } .side { max-height: 40vh; } .bar { flex-wrap: wrap; } }
+@media (max-width: 1100px) { .bar { flex-wrap: wrap; } .bar-actions { flex: 1 0 100%; } }
 .done { color: var(--ok); }
 details.restore { max-width: 900px; margin-top: 34px; padding: 12px 16px; border: 1px solid var(--line); border-radius: 8px; }
 details.restore summary { cursor: pointer; color: var(--muted); }
@@ -128,10 +129,10 @@ details.restore summary { cursor: pointer; color: var(--muted); }
 .album-track > span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .album-track button { min-width: 44px; min-height: 36px; }
 #main h3 { margin: 26px 0 8px; }
-/* 2026-11-24: side bar = 管理メニュー (fixed) + folded lists (scroll on their own) */
+/* 2026-11-24: The management menu and folded lists scroll separately inside the sidebar. */
 .layout { grid-template-columns: 320px minmax(0, 1fr); }
-.side { display: flex; flex-direction: column; overflow: hidden; padding: 0; }
-#menu { flex: none; padding: 14px 12px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
+.side { display: flex; flex-direction: column; min-height: 0; overflow: hidden; padding: 0; }
+#menu { flex: 0 1 auto; min-height: 0; overflow: auto; padding: 14px 12px 12px; border-bottom: 1px solid var(--line); background: var(--bg); }
 #menu h2 { margin: 0 0 8px; color: var(--ink); font-size: 13px; letter-spacing: .12em; }
 #menu ul { display: grid; gap: 4px; }
 .side #menu li button.menu-btn { display: grid; grid-template-columns: 26px 1fr auto; align-items: center; gap: 8px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-weight: 700; }
@@ -139,7 +140,7 @@ details.restore summary { cursor: pointer; color: var(--muted); }
 .side #menu li button.menu-btn[aria-current="true"] { border-color: var(--red); box-shadow: inset 3px 0 0 var(--red); }
 .menu-ic { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 6px; background: var(--red); color: #fff; font-size: 14px; }
 .menu-count { min-width: 22px; padding: 0 7px; border-radius: 10px; background: var(--panel2); color: var(--muted); font-size: 12px; text-align: center; }
-.side-lists { flex: 1; min-height: 0; overflow: auto; padding: 12px 12px 40px; }
+.side-lists { flex: 1; min-height: min(86px, 32%); overflow: auto; padding: 12px 12px 40px; }
 .side-lists > h2 { margin: 4px 0 8px; }
 #lists > h2 { margin: 14px 0 6px; }
 .side-group { margin: 0 0 6px; border: 1px solid var(--line); border-radius: 6px; }
@@ -150,7 +151,7 @@ details.restore summary { cursor: pointer; color: var(--muted); }
 .draft-open { display: grid; gap: 2px; width: 100%; padding: 10px 12px; border: 0; background: none; text-align: left; }
 .draft-open:hover { background: var(--panel2); }
 .draft-meta { color: var(--muted); font-size: 12px; }
-@media (max-width: 800px) { .layout { grid-template-columns: 1fr; } .side { max-height: none; overflow: visible; border-right: 0; border-bottom: 1px solid var(--line); } #menu ul { grid-template-columns: 1fr 1fr; } .side-lists { max-height: 50vh; } }
+@media (max-width: 800px) { .layout { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(min(108px, 52%), 2fr) minmax(0, 3fr); } .side { border-right: 0; border-bottom: 1px solid var(--line); } #menu ul { grid-template-columns: 1fr 1fr; } .side-lists { min-height: min(56px, 25%); padding-block: 8px 12px; } }
 .live-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--ok); border-radius: 8px; background: var(--panel2); }
 .live-note[hidden] { display: none; }
 /* 2026-11-25: 一般視聴の管理 */

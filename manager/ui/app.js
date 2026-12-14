@@ -1047,7 +1047,7 @@
   // The startup reminder and the distribution screen can open at the same time.
   let distributionListRequest;
   function readDistributionList() {
-    distributionListRequest ??= api('POST', '/api/distribution/list').finally(() => { distributionListRequest = undefined; });
+    distributionListRequest ??= api('GET', '/api/distribution/list').finally(() => { distributionListRequest = undefined; });
     return distributionListRequest;
   }
   const distToday = () => { const d = new Date(Date.now() + 9 * 3600e3); return d.toISOString().slice(0, 10); };
@@ -1093,6 +1093,56 @@
     const saveSong = async (id, record, msg = '保存しました。') => { const r = await call('save-song', { id, record }, msg); if (r) draw(); return r; };
 
     // ── 共通の入力部品（曲とアルバムで同じ） ──
+    function activityBox(rec) {
+      rec.activity ??= [];
+      const box = el('div', { className: 'dist-subs' });
+      function paint() {
+        const rows = rec.activity.map((entry, index) => {
+          const inputs = [
+            ['distributor', '配信事業者（例：DistroKid）'], ['service', '個別配信先（不明なら空欄）'],
+            ['eventDate', '記録日', 'date'], ['appliedAt', '申請日', 'date'],
+            ['decidedAt', '審査結果日', 'date'], ['scheduledDate', '配信予定日', 'date'],
+            ['startDate', '実際の配信開始日', 'date'], ['endedAt', '配信停止日', 'date'],
+            ['url', '配信URL', 'url'], ['preorder', '事前登録URL', 'url'],
+            ['privateNote', '内部理由・メモ（非公開）', 'textarea'],
+            ['publicNote', '公開用の理由・説明', 'textarea'],
+          ].map(([key, label, type = 'text']) => {
+            const node = type === 'textarea' ? el('textarea', { value: entry[key] ?? '' }) :
+              el('input', { type, value: entry[key] ?? '' });
+            node.oninput = () => { entry[key] = node.value; dirty(); };
+            return el('label', {}, label, node);
+          });
+          const select = el('select', {}, ...Object.entries(data.newsStates).map(([value, title]) =>
+            el('option', { value, textContent: title, selected: entry.status === value })));
+          select.onchange = () => { entry.status = select.value; dirty(); };
+          const checks = [['current', 'この事業者・配信先の現況'], ['publish', '公式サイトへの掲載を選択'],
+            ['top', 'トップページにも掲載'], ['noReason', '詳細理由の通知なし']].map(([key, label]) => {
+            const input = el('input', { type: 'checkbox', checked: entry[key] === true });
+            input.onchange = () => { entry[key] = input.checked; dirty(); };
+            return el('label', {}, input, label);
+          });
+          const disclosure = el('details', { open: index === rec.activity.length - 1 },
+            el('summary', {}, `${index + 1}. ${data.newsStates[entry.status] ?? ''}${entry.service ? ' · ' + entry.service : ''}`),
+            el('label', {}, '状況', select), el('div', { className: 'release-fields' }, ...inputs), ...checks);
+          return disclosure;
+        });
+        box.replaceChildren(...rows, el('button', { type: 'button', textContent: '活動記録を追加', onclick: () => {
+          rec.activity.push({ status: 'submitted', publish: false, current: false }); dirty(); paint();
+        } }));
+      }
+      paint();
+      return box;
+    }
+    function introBox() {
+      const input = el('textarea', { value: data.intro, maxLength: 6000, rows: 7 });
+      return el('button', { type: 'button', textContent: '配信情報ページの説明文を編集', onclick: async () => {
+        if (!await guard()) return;
+        const answer = await ask('配信情報ページの説明文',
+          el('label', {}, '公開用説明文（空欄で基本説明文を使用）', input),
+          [{ value: 'cancel', label: 'キャンセル' }, { value: 'go', label: '保存する', primary: true }]);
+        if (answer === 'go' && await call('save-intro', { intro: input.value }, '説明文を保存しました。')) draw();
+      } });
+    }
     function submissionsBox(rec) {
       const box = el('div', { className: 'dist-subs' });
       function paint() {
@@ -1205,7 +1255,10 @@
             el('td', { className: 'dist-jacket-cell' }, el('img', { src: r.jacket, alt: '', loading: 'lazy', width: 48, height: 48, className: 'dist-jacket', onerror: function () { this.style.visibility = 'hidden'; } })),
             el('td', {}, el('button', { type: 'button', className: 'dist-title', textContent: r.title, onclick: async () => { if (!await guard()) return; distDirty = false; selected = r.id; paintRows(); drawSongEditor(); } }),
               el('small', { textContent: `${CAT_LABEL[r.category] ?? ''}${r.hidden ? '・掲載停止中' : ''}` })),
-            el('td', {}, badge(r.status, r.statusLabel, r.overdue), ...(r.site === 'on-site' || r.site === 'waiting' ? [el('small', { className: 'ok', textContent: r.site === 'on-site' ? '公式サイト掲載中' : '公開待ち' })] : [])),
+            el('td', {}, badge(r.status, r.statusLabel, r.overdue),
+              ...(r.record.activity ?? []).filter(entry => entry.current).map(entry => el('small', {
+                textContent: [entry.distributor, entry.service, data.newsStates[entry.status]].filter(Boolean).join(' · ')
+              })), ...(r.site === 'on-site' || r.site === 'waiting' ? [el('small', { className: 'ok', textContent: r.site === 'on-site' ? '公式サイト掲載中' : '公開待ち' })] : [])),
             el('td', {}, el('small', { textContent: r.record.startDate ? `配信開始 ${r.record.startDate}` : r.appliedAt ? `申請 ${r.appliedAt}` : '―' })),
             el('td', {}, openLinks(r.record)),
             el('td', { className: 'dist-quick-cell' }, quick('albumCandidate', !!r.record.albumCandidate, 'アルバム候補', '★'), quick('candidate', !!r.record.candidate, '配信候補', '候補'), quick('excluded', !!r.record.excluded, '配信候補から除外', '除外')));
@@ -1240,6 +1293,7 @@
           el('div', {}, el('h3', { textContent: row.title }), badge(row.status, row.statusLabel, row.overdue), el('p', { className: 'note', textContent: `${CAT_LABEL[row.category] ?? ''}　状態は記録から自動で決まります` }))),
         el('h4', { textContent: '配信候補' }), el('div', { className: 'dist-checks' }, candBox, starBox, exclBox),
         el('h4', { textContent: '申請と審査' }), submissionsBox(rec),
+        el('h4', { textContent: '配信活動記録・公開設定' }), activityBox(rec),
         el('h4', { textContent: '配信日と配信先' }), datesBox(rec, [el('div', { className: 'field' }, el('label', { htmlFor: isrc.id, textContent: 'ISRC（任意）' }), isrc)]), servicesBox(rec, row.legacyLinks),
         el('h4', { textContent: '公式サイト' }), siteBox(rec, row, '曲'),
         memoBox(rec),
@@ -1314,6 +1368,7 @@
         el('div', { className: 'field' }, el('label', { htmlFor: file.id, textContent: 'ジャケット画像（PNG/JPEG。公式サイトに載せるときに必要）' }), file, img),
         el('h4', { textContent: '収録曲（▲▼で曲順）' }), tracksBox, el('h4', { textContent: '候補から追加' }), poolBox,
         el('h4', { textContent: 'アルバムの申請と審査（シングルとは別）' }), submissionsBox(rec),
+        el('h4', { textContent: '配信活動記録・公開設定' }), activityBox(rec),
         el('h4', { textContent: '配信日と配信先' }), datesBox(rec, [f(upc, 'UPC／JAN（任意）')]), servicesBox(rec),
         el('h4', { textContent: '配信の維持（長期契約・支払いの記録。サービスを問わず）' }), planBox,
         el('h4', { textContent: '公式サイト' }), siteBox(rec, row, 'アルバム'),
@@ -1360,8 +1415,8 @@
       if (data.counts.overdue) banners.push(el('div', { className: 'dist-banner' }, el('p', { textContent: `配信開始予定日を過ぎた作品が ${data.counts.overdue} 件あります。実際に配信が始まっていたら、配信先の状態を「配信中」にしてURLを入れてください（日付だけでは「配信中」にしません）。` }),
         ...(distView.tab === 'songs' ? [el('button', { type: 'button', textContent: '該当の曲を表示', onclick: () => { distView.filter = 'overdue'; drawSongs(); } })] : [])));
       $('#main').replaceChildren(head, tabs,
-        el('p', { className: 'note', textContent: `記録はこのPCだけに保存されます。公式サイトに出るのは「公式サイトに載せる」を承認した配信中の作品の、配信開始日と配信先だけです（現在 ${data.publicCount} 件）。今日の日付：${data.today}` }),
-        ...banners, body, editor, backupsBox(), status);
+        el('p', { className: 'note', textContent: `記録はこのPCだけに保存されます。配信中の作品と活動記録は個別に掲載を選べます。選択した記録はプレビュー確認後の公開操作で反映されます（現在 ${data.publicCount} 件）。今日の日付：${data.today}` }),
+        introBox(), ...banners, body, editor, backupsBox(), status);
       if (distView.tab === 'albums') drawAlbums(); else drawSongs();
     }
     $('#main').replaceChildren(el('p', { className: 'note', textContent: '読み込んでいます…' }));

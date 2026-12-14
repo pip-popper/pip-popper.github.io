@@ -162,6 +162,7 @@
 !/src/release-services.mjs
 !/manager/distribution.mjs
 !/manager/test-distribution.mjs
+!/manager/test-distribution-news.mjs
 !/releases/
 /releases/**
 !/releases/album-*/

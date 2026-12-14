@@ -18,7 +18,7 @@
 import http from 'node:http';
 import { spawn, spawnSync } from 'node:child_process';
 import { randomBytes, createHash } from 'node:crypto';
-import { readFile, writeFile, rename, mkdir, readdir, stat, copyFile, rm, rmdir } from 'node:fs/promises';
+import { readFile, writeFile, rename, mkdir, readdir, stat, copyFile, rm, rmdir, mkdtemp } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -31,7 +31,7 @@ import { registrationAction, listRegistrations, images as checkImages } from './
 import { albumRegistrationAction, listAlbumRegistrations, adoptionSource, markAlbumAdopted, albumGet, ALBUM_SLUG } from './album-registration.mjs';
 import { validReading } from '../private/worker/src/song-order.js';
 import { createAnalytics } from './analytics.mjs';
-import { listDistribution, saveSong as saveDistributionSong, saveAlbum as saveDistributionAlbum, removeAlbum as removeDistributionAlbum, resyncPublic, listBackups as distributionBackups, restoreBackup as restoreDistribution, PUBLIC_FILE as RELEASES_FILE } from './distribution.mjs';
+import { listDistribution, saveSong as saveDistributionSong, saveAlbum as saveDistributionAlbum, removeAlbum as removeDistributionAlbum, saveIntro, resyncPublic, listBackups as distributionBackups, restoreBackup as restoreDistribution, PUBLIC_FILE as RELEASES_FILE } from './distribution.mjs';
 import { serviceName } from '../src/release-services.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -53,6 +53,7 @@ const COMMIT_PREFIX = '[管理ツール]';
 const TOKEN = randomBytes(24).toString('hex');
 const WORK = path.join(ROOT, '.manager');            // previews, backups, log (ignored by .gitignore: only listed files are tracked)
 const PREVIEW = path.join(WORK, 'preview');
+let currentPreview = PREVIEW;
 const UI = path.join(HERE, 'ui');
 // アクセス解析 (2026-12-03): kept in .manager/analytics (this PC only). Tests may point Cloudflare at an imitation.
 const analytics = createAnalytics({ root: ROOT, privateUrl: PRIVATE_URL,
@@ -268,7 +269,7 @@ function runBuild(outDir) {
     });
   });
 }
-const pageOf = (type, id, albumGroup) => type === 'releases' ? (existsSync(path.join(PREVIEW, 'releases', 'index.html')) ? 'releases/index.html' : 'index.html') : type === 'track' ? `tracks/${id}/index.html`
+const pageOf = (type, id, albumGroup) => type === 'releases' ? (existsSync(path.join(currentPreview, 'releases', 'index.html')) ? 'releases/index.html' : 'index.html') : type === 'track' ? `tracks/${id}/index.html`
   : type === 'album' ? `${albumGroup === 'other' ? 'other-works' : 'history'}/index.html#${id}`
   : ({ home: 'index.html', history: 'history/index.html', otherWorks: 'other-works/index.html', about: 'about/index.html', message: 'index.html#message', track: 'tracks/itoshi-no-honey/index.html' })[id] ?? 'index.html';
 
@@ -692,6 +693,7 @@ async function distributionAction(op, body) {
     if (op === 'save-song') return await saveDistributionSong(ROOT, body, opts);
     if (op === 'save-album') return await saveDistributionAlbum(ROOT, body, opts);
     if (op === 'remove-album') return await removeDistributionAlbum(ROOT, body, opts);
+    if (op === 'save-intro') return await saveIntro(ROOT, body, opts);
     if (op === 'resync') return await resyncPublic(ROOT, body, opts);
     if (op === 'backups') return { status: 200, body: { backups: await distributionBackups(ROOT) } };
     if (op === 'restore') return await restoreDistribution(ROOT, body, opts);
@@ -726,7 +728,7 @@ const server = http.createServer(async (req, res) => {
     const host = req.headers.host ?? '';
     if (host !== `127.0.0.1:${PORT}` && host !== `localhost:${PORT}`) return send(res, 403, 'Forbidden', 'text/plain');
     const url = new URL(req.url, `http://${host}`);
-    if (url.pathname.startsWith('/preview/')) return serveFile(res, PREVIEW, url.pathname.slice('/preview/'.length) || 'index.html');
+    if (url.pathname.startsWith('/preview/')) return serveFile(res, currentPreview, url.pathname.slice('/preview/'.length) || 'index.html');
     // 2026-12-09 配信管理: the song's list-size jacket (the same public image the official site shows)
     { const m = url.pathname.match(/^\/jackets\/([a-z0-9-]{1,128})\.jpg$/); if (m) return serveFile(res, path.join(ROOT, 'tracks', m[1]), 'cover-640.jpg'); }
     // a distribution album's jacket as saved on this PC (.manager/distribution-assets, not on GitHub until the album is on the site)
@@ -753,6 +755,11 @@ const server = http.createServer(async (req, res) => {
       const up = unpushed();
       return send(res, 200, { list: await listItems(), registrations:await listRegistrations(ROOT,registrationCtx), albumRegistrations: await listAlbumRegistrations(ROOT, registrationCtx), deletedRegistrations: [...await listRegistrations(ROOT, registrationCtx, { deleted: true }), ...(await listAlbumRegistrations(ROOT, registrationCtx, { deleted: true })).map(a => ({ ...a, kind: 'album' }))], archived: await archivedList(), changes: ch, branch: currentBranch(), head: git(['rev-parse', '--short', 'HEAD']).out,
         pendingPush: up.tool, otherUnpushed: up.other, liveUrl: LIVE_URL, privateUrl: PRIVATE_URL.href, remoteOk: normUrl(remoteUrl()) === normUrl(EXPECTED_REMOTE) });
+    }
+    // Listing distribution records is read-only and must not block saving a song at startup.
+    if (route === 'GET /api/distribution/list') {
+      const result = await distributionAction('list', {});
+      return send(res, result.status, result.body);
     }
     if (route === 'GET /api/item') return send(res, 200, await loadItem(url.searchParams.get('type'), url.searchParams.get('id')));
     if (route === 'GET /api/history') return send(res, 200, { history: history() });
@@ -781,8 +788,17 @@ const server = http.createServer(async (req, res) => {
       let r;
       if (route === 'POST /api/item') r = await saveItem(body);
       else if (route === 'POST /api/preview') {
-        await rm(PREVIEW, { recursive: true, force: true });
-        const b = await runBuild(PREVIEW);
+        let output = currentPreview;
+        try {
+          await rm(output, { recursive: true, force: true });
+        } catch (error) {
+          if (error.code !== 'EBUSY' && error.code !== 'EPERM') throw error;
+          await mkdir(WORK, { recursive: true });
+          output = await mkdtemp(path.join(WORK, 'preview-recovery-'));
+          log('preview: locked output, retrying in a fresh directory');
+        }
+        const b = await runBuild(output);
+        if (b.ok) currentPreview = output;
         const item = body.type === 'album' ? (await listItems()) : null;
         const group = item ? [...item.history, ...item.other].find(a => a.id === body.id)?.group : null;
         r = b.ok ? { status: 200, body: { ok: true, url: `/preview/${pageOf(body.type, body.id, group)}` } } : { status: 400, body: { error: `プレビューを作れませんでした：${b.error}` } };

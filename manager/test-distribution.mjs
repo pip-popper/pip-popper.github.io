@@ -24,12 +24,18 @@ const g = (cwd, ...a) => spawnSync('git', ['-c', 'core.quotepath=false', ...a], 
 const SECRETS = ['SECRET-REASON-不通過の理由', 'SECRET-MEMO-メモ', 'SECRET-DIST-代行', 'SECRET-PLAN-契約', 'SECRET-SUBMEMO', 'SECRETISRC01', 'SECRETUPC01', 'SECRET-PROVIDER'];
 
 console.log('準備：検証用の送信先と作業コピーを作成（架空の配信記録はこの一時フォルダーの中だけ）');
-g(TMP, 'clone', '-q', '--bare', REPO, BARE);
+const candidateBranch = g(REPO, 'branch', '--show-current').stdout.trim();
+const cloned = g(TMP, 'clone', '-q', '--bare', '--single-branch', '--branch', candidateBranch, REPO, BARE);
+if (cloned.status !== 0) throw new Error(cloned.stderr);
+if (candidateBranch !== 'main') {
+  const renamed = g(BARE, 'branch', '-m', candidateBranch, 'main');
+  if (renamed.status !== 0) throw new Error(renamed.stderr);
+}
 g(TMP, 'clone', '-q', BARE, WORK);
 for (const p of ['build.mjs', 'content', 'manager', 'src', '.gitignore', 'private/worker/src/song-order.js', 'public-listening/approval.mjs']) cpSync(path.join(REPO, p), path.join(WORK, p), {
   recursive: true, filter: source => !/[\\/]manager[\\/]runtime/.test(source) && !source.endsWith(`content${path.sep}releases.json`)
 });
-g(WORK, 'config', 'user.name', 'Producer'); g(WORK, 'config', 'user.email', 'test@example.invalid');
+g(WORK, 'branch', '-M', 'main'); g(WORK, 'config', 'user.name', 'Producer'); g(WORK, 'config', 'user.email', 'test@example.invalid');
 g(WORK, 'add', '-A'); g(WORK, 'commit', '-q', '--allow-empty', '-m', 'test base'); g(WORK, 'push', '-q', 'origin', 'main'); g(WORK, 'branch', '-q', '-u', 'origin/main');
 const tracksHash = () => { const h = createHash('sha256'); for (const d of readdirSync(path.join(WORK, 'tracks')).sort()) for (const f of ['track.json', 'cover-web.jpg', 'cover-640.jpg']) { const p = path.join(WORK, 'tracks', d, f); if (existsSync(p)) h.update(d + f).update(readFileSync(p)); } return h.digest('hex'); };
 const TRACKS_BEFORE = tracksHash();
@@ -78,8 +84,8 @@ try {
   ok(!has('content/releases.json') && !has('.manager/distribution.json'), '一覧を開くだけでは何も書き込まない', 'releases.json・distribution.json なし', `${has('content/releases.json')}/${has('.manager/distribution.json')}`);
   let r = await preview();
   const home0 = pv('index.html');
-  ok(r.status === 200 && r.data.url === '/preview/index.html' && !home0.includes('id="latest"') && !home0.includes('nav-releases') && !home0.includes('最新楽曲') && !home0.includes('LATEST') && !home0.includes('work-live') && !pv('releases/index.html'),
-    '0件：最新配信・配信中の作品への導線・LATEST印・代替表示・告知文を出さない', '最新配信の欄・ナビなし／releasesページなし', `latest欄:${home0.includes('id="latest"')} nav:${home0.includes('nav-releases')} LATEST:${home0.includes('LATEST')} page:${!!pv('releases/index.html')}`);
+  ok(r.status === 200 && r.data.url === '/preview/releases/index.html' && !home0.includes('id="latest"') && !home0.includes('nav-releases') && !home0.includes('最新楽曲') && !home0.includes('LATEST') && !home0.includes('work-live') && pv('releases/index.html').includes('現在掲載中の配信情報はありません。') && home0.includes('nav-distribution'),
+    '0件：最新配信・配信中の作品への導線・LATEST印・代替表示・告知文を出さない', '最新配信の欄なし／配信情報ページあり', `latest欄:${home0.includes('id="latest"')} nav:${home0.includes('nav-releases')} LATEST:${home0.includes('LATEST')} page:${!!pv('releases/index.html')}`);
 
   console.log('2. 配信候補・除外（完成曲の扱い）');
   r = await saveSong(D, { candidate: true });

@@ -42,6 +42,51 @@ const date = (v, label, required = false) => {
   return t;
 };
 const bool = v => v === true;
+export const NEWS_STATES = {
+  submitted: '配信申請中', reviewing: '審査中', passed: '審査通過', preparing: '配信準備中',
+  scheduled: '配信予定日確定', live: '配信中', rejected: '審査不通過',
+  excluded: '配信対象外', resubmitted: '再申請中', ended: '配信停止・終了'
+};
+function publicUrl(value, label) {
+  const valueText = text(value, 2000, label);
+  if (!valueText) return '';
+  const url = new URL(valueText);
+  if (url.protocol !== 'https:' || url.username || url.password) throw new Error(`${label}は認証情報を含まないHTTPS URLを入力してください。`);
+  return url.href;
+}
+function liveActivityLink(entry) {
+  const definition = RELEASE_SERVICES.find(d => d.value !== 'other' &&
+    d.name.toLowerCase() === entry.service.toLowerCase());
+  return checkReleaseLink({
+    service: definition?.value ?? 'other', label: entry.service, url: entry.url,
+  });
+}
+function activity(list = []) {
+  if (!Array.isArray(list) || list.length > 100) throw new Error('配信活動記録は100件までです。');
+  const records = list.map(entry => {
+    if (!entry || !Object.hasOwn(NEWS_STATES, entry.status)) throw new Error('配信状況を選んでください。');
+    const scheduledDate = date(entry.scheduledDate, '配信予定日', entry.status === 'scheduled');
+    const startDate = date(entry.startDate, '配信開始日', entry.status === 'live');
+    const eventDate = date(entry.eventDate, '記録日');
+    const appliedAt = date(entry.appliedAt, '申請日'), decidedAt = date(entry.decidedAt, '審査結果日');
+    const endedAt = date(entry.endedAt, '配信停止日');
+    if ((appliedAt && decidedAt && decidedAt < appliedAt) || (startDate && endedAt && endedAt < startDate))
+      throw new Error('日付の前後関係を確認してください。');
+    const record = { id: /^[0-9a-f]{8}$/.test(entry.id ?? '') ? entry.id : randomBytes(4).toString('hex'),
+      status: entry.status, eventDate, appliedAt, decidedAt, scheduledDate, startDate, endedAt,
+      distributor: text(entry.distributor, 100, '配信事業者'), service: text(entry.service, 100, '配信先'),
+      url: publicUrl(entry.url, '配信URL'), preorder: publicUrl(entry.preorder, '事前登録URL'),
+      publicNote: text(entry.publicNote, 3000, '公開用説明'),
+      privateNote: text(entry.privateNote, 5000, '内部理由・メモ'),
+      noReason: bool(entry.noReason), publish: bool(entry.publish), top: bool(entry.top), current: bool(entry.current) };
+    if (record.status === 'live' && record.current && record.publish) liveActivityLink(record);
+    return record;
+  });
+  if (new Set(records.map(entry => entry.id)).size !== records.length) throw new Error('同じ記録が重複しています。');
+  if (records.some(entry => entry.current && records.some(other => other !== entry && other.current &&
+      other.distributor === entry.distributor && other.service === entry.service))) throw new Error('同じ配信事業者・配信先の現況は1件にしてください。');
+  return records;
+}
 const SERVICE_STATES = ['pending', 'live', 'ended'];
 const RESULTS = ['pending', 'passed', 'rejected', 'withdrawn'];
 const PLAN_TYPES = ['undecided', 'buyout', 'subscription', 'other'];
@@ -86,7 +131,7 @@ function common(rec) {
   const startDate = date(rec.startDate, '正式配信開始日'), endDate = date(rec.endDate, '配信停止・終了日');
   if (startDate && endDate && endDate < startDate) throw new Error('配信停止・終了日が配信開始日より前になっています。');
   return { submissions: submissions(rec.submissions), startDate, endDate, services: services(rec.services), memo: text(rec.memo, 5000, 'メモ'),
-    publish: bool(rec.publish), pinLatest: bool(rec.pinLatest) };
+    publish: bool(rec.publish), pinLatest: bool(rec.pinLatest), activity: activity(rec.activity) };
 }
 export function cleanSong(rec) {
   if (!rec || typeof rec !== 'object') throw new Error('入力の形式が正しくありません。');
@@ -169,25 +214,57 @@ export function publicProblem(rec, today, { hidden = false, jacket = true, track
   if (!tracks) return '公式サイトに掲載中の収録曲がありません。';
   return null;
 }
+function approvedLive(record, today, details) {
+  if (details.hidden || details.jacket === false || details.tracks === 0) return null;
+  const legacy = record.publish && !publicProblem(record, today, details);
+  const current = (record.activity ?? []).filter(entry => entry.current && entry.publish);
+  const ended = new Set(current.filter(entry => entry.status === 'ended' && entry.url).map(entry => entry.url));
+  const started = current.filter(entry => entry.status === 'live' && entry.startDate && entry.startDate <= today);
+  const links = new Map((legacy ? liveLinks(record) : []).filter(link => !ended.has(link.url)).map(link => [link.url, link]));
+  for (const entry of started) {
+    const link = liveActivityLink(entry);
+    links.set(link.url, link);
+  }
+  if (!links.size) return null;
+  const dates = [...(legacy ? [record.startDate] : []), ...started.map(entry => entry.startDate)];
+  return { date: dates.sort()[0], links: [...links.values()] };
+}
 export function exportPublic(data, songs, today = todayJst(), jacketOf = () => false) {
   const releases = [];
   let pinned = null;
   for (const [id, rec] of Object.entries(data.songs)) {
     const song = songs.get(id);
-    if (!song || !rec.publish || publicProblem(rec, today, { hidden: song.hidden })) continue;
-    releases.push({ kind: 'single', song: id, date: rec.startDate, links: liveLinks(rec) });
+    const live = approvedLive(rec, today, { hidden: !song || song.hidden });
+    if (!live) continue;
+    releases.push({ kind: 'single', song: id, ...live });
     if (rec.pinLatest) pinned = { kind: 'single', id };
   }
   for (const [id, rec] of Object.entries(data.albums)) {
     const tracks = rec.tracks.filter(t => songs.has(t) && !songs.get(t).hidden);
-    if (!rec.publish || publicProblem(rec, today, { jacket: jacketOf(id), tracks: tracks.length })) continue;
-    releases.push({ kind: 'album', id, title: rec.title, artist: rec.artist, date: rec.startDate, tracks, links: liveLinks(rec) });
+    const live = approvedLive(rec, today, { jacket: jacketOf(id), tracks: tracks.length });
+    if (!live) continue;
+    releases.push({ kind: 'album', id, title: rec.title, artist: rec.artist, ...live, tracks });
     if (rec.pinLatest) pinned = { kind: 'album', id };
   }
   releases.sort((a, b) => b.date.localeCompare(a.date) || (a.kind === b.kind ? 0 : a.kind === 'album' ? -1 : 1) || (a.song ?? a.id).localeCompare(b.song ?? b.id));
-  return { pinned, releases };
+  const news = [];
+  function append(kind, id, record) {
+    for (const entry of record.activity ?? []) {
+      if (!entry.publish || entry.status === 'live' && (!entry.startDate || entry.startDate > today)) continue;
+      const { status, eventDate, appliedAt, decidedAt, scheduledDate, startDate, endedAt,
+        distributor, service, url, preorder, publicNote, noReason, top, current } = entry;
+      news.push({ kind, id, ...(kind === 'album' ? { title: record.title, jacket: jacketOf(id) } : {}),
+        status, eventDate, appliedAt, decidedAt, scheduledDate, startDate, endedAt,
+        distributor, service, url, preorder, publicNote, noReason, top, current });
+    }
+  }
+  for (const [id, record] of Object.entries(data.songs)) if (songs.has(id) && !songs.get(id).hidden) append('single', id, record);
+  for (const [id, record] of Object.entries(data.albums)) append('album', id, record);
+  news.sort((a, b) => (b.eventDate || b.endedAt || b.startDate || b.decidedAt || b.appliedAt)
+    .localeCompare(a.eventDate || a.endedAt || a.startDate || a.decidedAt || a.appliedAt));
+  return { pinned, releases, ...(news.length ? { news } : {}), ...(data.intro ? { intro: data.intro } : {}) };
 }
-const publicText = pub => JSON.stringify({ pinned: pub.pinned, releases: pub.releases }, null, 2) + '\n';
+const publicText = pub => JSON.stringify(pub, null, 2) + '\n';
 async function hasJacket(root, id) { try { await stat(path.join(assetDir(root, id), 'cover-640.jpg')); await stat(path.join(assetDir(root, id), 'cover-web.jpg')); return true; } catch { return false; } }
 async function jacketSet(root, data) { const s = new Set(); for (const id of Object.keys(data.albums)) if (await hasJacket(root, id)) s.add(id); return s; }
 async function expected(root, data, songs, today) {
@@ -200,13 +277,13 @@ const sameBytes = async (a, b) => { try { return (await readFile(a)).equals(awai
 async function writePublic(root, pub) {
   const want = publicText(pub), now = await currentPublicText(root);
   const changed = [];
-  if (now !== want && !(now === null && !pub.releases.length && !pub.pinned)) {
+  if (now !== want && !(now === null && !pub.releases.length && !pub.pinned && !pub.news && !pub.intro)) {
     const file = path.join(root, PUBLIC_FILE);
     await mkdir(path.dirname(file), { recursive: true });
     await writeFile(`${file}.tmp`, want, 'utf8'); await rename(`${file}.tmp`, file);
     changed.push(PUBLIC_FILE);
   }
-  const albums = new Set(pub.releases.filter(r => r.kind === 'album').map(r => r.id));
+  const albums = new Set([...pub.releases, ...(pub.news ?? []).filter(r => r.jacket)].filter(r => r.kind === 'album').map(r => r.id));
   for (const id of albums) for (const name of ['cover-web.jpg', 'cover-640.jpg']) {
     const src = path.join(assetDir(root, id), name), dst = path.join(root, 'releases', id, name);
     if (await sameBytes(src, dst)) continue;
@@ -222,9 +299,9 @@ async function writePublic(root, pub) {
 }
 async function syncState(root, pub) {
   const now = await currentPublicText(root);
-  const textSame = now === publicText(pub) || (now === null && !pub.releases.length && !pub.pinned);
+  const textSame = now === publicText(pub) || (now === null && !pub.releases.length && !pub.pinned && !pub.news && !pub.intro);
   let jacketsSame = true;
-  for (const r of pub.releases.filter(x => x.kind === 'album')) for (const name of ['cover-web.jpg', 'cover-640.jpg'])
+  for (const r of [...pub.releases, ...(pub.news ?? []).filter(x => x.jacket)].filter(x => x.kind === 'album')) for (const name of ['cover-web.jpg', 'cover-640.jpg'])
     if (!await sameBytes(path.join(assetDir(root, r.id), name), path.join(root, 'releases', r.id, name))) jacketsSame = false;
   return textSame && jacketsSame ? 'same' : 'differs';
 }
@@ -268,7 +345,7 @@ export async function listDistribution(root, { publishedText = null, today = tod
   counts.albumCandidate = songRows.filter(r => r.record.albumCandidate).length;
   counts.overdue = [...songRows, ...albumRows].filter(r => r.overdue).length;
   const sync = await syncState(root, pub);
-  return { rev: store.rev, today, statusLabels: STATUS, statusOrder: STATUS_ORDER, services: RELEASE_SERVICES.map(({ value, name }) => ({ value, name })),
+  return { rev: store.rev, today, intro: store.data.intro ?? '', newsStates: NEWS_STATES, statusLabels: STATUS, statusOrder: STATUS_ORDER, services: RELEASE_SERVICES.map(({ value, name }) => ({ value, name })),
     songs: songRows, albums: albumRows, counts, sync, publicCount: pub.releases.length,
     overdue: [...songRows, ...albumRows].filter(r => r.overdue).map(r => ({ kind: r.reading !== undefined ? 'song' : 'album', id: r.id, title: r.title, startDate: r.record.startDate })) };
 }
@@ -280,6 +357,14 @@ async function commit(root, store, data, opts) {
   const songs = await readSongs(root);
   const changed = await writePublic(root, await expected(root, data, songs, opts.today ?? todayJst()));
   return { status: 200, body: { ...(await listDistribution(root, opts)), publicChanged: changed } };
+}
+export async function saveIntro(root, input, opts = {}) {
+  let store;
+  try { store = await readStore(root); } catch (e) { return err(409, e.message); }
+  if (input?.rev !== store.rev) return err(409, '読み込み直してください。');
+  let intro;
+  try { intro = text(input.intro, 6000, '配信情報の説明文'); } catch (e) { return err(400, e.message); }
+  return commit(root, store, { ...store.data, intro }, opts);
 }
 export async function saveSong(root, input, opts = {}) {
   if (!input || !SONG_ID.test(input.id ?? '')) return err(400, '対象の曲を確認してください。');
