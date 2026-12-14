@@ -446,3 +446,8 @@ main { position: relative; z-index: 1; }
 @media (max-width: 1100px) {
   .topbar nav:has(.nav-distribution) { flex-wrap: wrap; row-gap: 4px; }
 }
+
+@media (max-width: 760px) {
+  .page-releases .topbar nav:has(.nav-distribution) :is(.nav-about, .nav-message) { display: inline; }
+  .page-releases .releases-page { padding-top: max(130px, calc(64px + 10svh)); }
+}
