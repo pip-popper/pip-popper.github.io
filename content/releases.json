@@ -1,5 +1,26 @@
 {
   "pinned": null,
   "releases": [],
+  "news": [
+    {
+      "kind": "single",
+      "id": "job-hunting",
+      "status": "submitted",
+      "eventDate": "2026-12-15",
+      "appliedAt": "2026-12-15",
+      "decidedAt": "",
+      "scheduledDate": "2026-12-20",
+      "startDate": "",
+      "endedAt": "",
+      "distributor": "Distrokid",
+      "service": "",
+      "url": "",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    }
+  ],
   "intro": "PIP POPPERでは、各音楽配信サービスへの配信状況を、審査結果も含めて公開しています。\n\n音楽配信サービスには、それぞれ独自の運営方針や審査基準があります。\n審査通過・不通過は、必ずしも作品そのものの価値や音楽性を評価するものではありません。\n\n私たちは、それぞれの配信サービスの方針を尊重しながら、自分たちが制作したい音楽を制作し、世界に届けられるかチャレンジしていきます。\n\n配信の可否にかかわらず、PIP POPPERの楽曲はここに存在します。\n\n配信に至るまでの経緯も、活動の歴史としてありのままに残していきます。"
 }
