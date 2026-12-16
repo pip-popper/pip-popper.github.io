@@ -16,6 +16,25 @@
   "news": [
     {
       "kind": "single",
+      "id": "blood-type",
+      "status": "submitted",
+      "eventDate": "2026-12-16",
+      "appliedAt": "2026-12-16",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "",
+      "endedAt": "",
+      "distributor": "Distrokid",
+      "service": "spotify",
+      "url": "",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
       "id": "job-hunting",
       "status": "live",
       "eventDate": "2026-12-15",
