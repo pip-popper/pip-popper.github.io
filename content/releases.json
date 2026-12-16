@@ -1,20 +1,32 @@
 {
   "pinned": null,
-  "releases": [],
+  "releases": [
+    {
+      "kind": "single",
+      "song": "job-hunting",
+      "date": "2026-12-16",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/track/0XQY0UY7zmSFVSog6iuLkI?si=q1H7xwu5SN6S4thMPBZifQ&utm_source=copy-link"
+        }
+      ]
+    }
+  ],
   "news": [
     {
       "kind": "single",
       "id": "job-hunting",
-      "status": "submitted",
+      "status": "live",
       "eventDate": "2026-12-15",
       "appliedAt": "2026-12-15",
-      "decidedAt": "",
-      "scheduledDate": "2026-12-20",
-      "startDate": "",
+      "decidedAt": "2026-12-16",
+      "scheduledDate": "2026-12-16",
+      "startDate": "2026-12-16",
       "endedAt": "",
       "distributor": "Distrokid",
-      "service": "",
-      "url": "",
+      "service": "spotify",
+      "url": "https://open.spotify.com/track/0XQY0UY7zmSFVSog6iuLkI?si=q1H7xwu5SN6S4thMPBZifQ&utm_source=copy-link",
       "preorder": "",
       "publicNote": "",
       "noReason": true,
