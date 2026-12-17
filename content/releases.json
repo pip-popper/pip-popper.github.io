@@ -3,6 +3,17 @@
   "releases": [
     {
       "kind": "single",
+      "song": "blood-type",
+      "date": "2026-12-17",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/4VMLaSAz4E6qqypVpi0BNU"
+        }
+      ]
+    },
+    {
+      "kind": "single",
       "song": "job-hunting",
       "date": "2026-12-16",
       "links": [
@@ -17,16 +28,16 @@
     {
       "kind": "single",
       "id": "blood-type",
-      "status": "submitted",
+      "status": "live",
       "eventDate": "2026-12-16",
       "appliedAt": "2026-12-16",
       "decidedAt": "",
       "scheduledDate": "",
-      "startDate": "",
+      "startDate": "2026-12-17",
       "endedAt": "",
       "distributor": "Distrokid",
       "service": "spotify",
-      "url": "",
+      "url": "https://open.spotify.com/intl-ja/album/4VMLaSAz4E6qqypVpi0BNU",
       "preorder": "",
       "publicNote": "",
       "noReason": true,
