@@ -3,6 +3,17 @@
   "releases": [
     {
       "kind": "single",
+      "song": "menkui",
+      "date": "2026-12-18",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/track/56AhZ1SyawmVVdZZDRqcYA"
+        }
+      ]
+    },
+    {
+      "kind": "single",
       "song": "blood-type",
       "date": "2026-12-17",
       "links": [
