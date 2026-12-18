@@ -14,6 +14,17 @@
     },
     {
       "kind": "single",
+      "song": "sloter",
+      "date": "2026-12-18",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/1Xy8v8U2S9dqttDKmelLOh"
+        }
+      ]
+    },
+    {
+      "kind": "single",
       "song": "blood-type",
       "date": "2026-12-17",
       "links": [
