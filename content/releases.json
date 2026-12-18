@@ -3,6 +3,17 @@
   "releases": [
     {
       "kind": "single",
+      "song": "busu-no-hitomi",
+      "date": "2026-12-18",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/5UVikWJ6c7vZ2xFoECIsZR"
+        }
+      ]
+    },
+    {
+      "kind": "single",
       "song": "menkui",
       "date": "2026-12-18",
       "links": [
@@ -47,6 +58,25 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "busu-no-hitomi",
+      "status": "live",
+      "eventDate": "",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-18",
+      "endedAt": "",
+      "distributor": "Distrokid",
+      "service": "spotify",
+      "url": "https://open.spotify.com/intl-ja/album/5UVikWJ6c7vZ2xFoECIsZR",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "blood-type",
