@@ -6,6 +6,17 @@
   "releases": [
     {
       "kind": "single",
+      "song": "low-income-salaryman-yori",
+      "date": "2026-12-19",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/4HsP0GJY11S5mqKyXiTkHY?si=1PL8pwekT3iHIRisuQl3Mg"
+        }
+      ]
+    },
+    {
+      "kind": "single",
       "song": "manner",
       "date": "2026-12-19",
       "links": [
