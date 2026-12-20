@@ -1413,3 +1413,45 @@
 /* Keep a long release title inside the latest release grid at any viewport. */
 .latest-info { grid-template-columns: minmax(0, 1fr); }
 .latest h2 .tw, .latest h2 .release-subtitle { white-space: normal; overflow-wrap: anywhere; }
+
+/* 配信情報の作品一覧 */
+.page-releases .release-list { gap: 1rem; }
+.page-releases .release {
+  grid-template-columns: clamp(64px, 12vw, 136px) minmax(0, 1fr);
+  column-gap: clamp(12px, 3vw, 28px);
+  align-items: start;
+  padding-top: 1rem;
+}
+.page-releases .release-info h3 { margin-top: 0; overflow-wrap: anywhere; }
+.page-releases .release-list .listen { display: flex; flex-wrap: wrap; }
+
+.page-releases .release-jacket img.release-announcement { height: auto; aspect-ratio: auto; object-fit: contain; }
+
+/* 配信中の作品は画像を上に置き、縦長の配信告知画像も全体を表示する。 */
+.page-releases #current-distribution > .release-list {
+  grid-template-columns: minmax(0, 1fr);
+  gap: clamp(24px, 3vw, 40px);
+}
+.page-releases #current-distribution > .release-list > .release {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  gap: 16px;
+  min-width: 0;
+}
+.page-releases #current-distribution .release-jacket {
+  width: min(100%, clamp(128px, 24vw, 272px));
+  justify-self: center;
+}
+.page-releases #current-distribution .release-info {
+  min-width: 0;
+}
+@media (min-width: 900px) {
+  .page-releases #current-distribution > .release-list {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (width < 900px) {
+  .page-releases #current-distribution .release-jacket {
+    width: min(100%, 260px);
+  }
+}

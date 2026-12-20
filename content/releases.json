@@ -13,7 +13,9 @@
           "service": "spotify",
           "url": "https://open.spotify.com/intl-ja/album/4HsP0GJY11S5mqKyXiTkHY?si=1PL8pwekT3iHIRisuQl3Mg"
         }
-      ]
+      ],
+      "releaseJacket": "single-59cf63ba5588b1bfc5dc582cbe321bc74f7e54bb7ca6d8756e5be5eefa7bf61b",
+      "announcementImage": "single-ca75becb4e6c477de69d75db631fd04f678fbe20940291f09d2d8012485ad8ac"
     },
     {
       "kind": "single",
@@ -46,7 +48,8 @@
           "service": "spotify",
           "url": "https://open.spotify.com/intl-ja/track/56AhZ1SyawmVVdZZDRqcYA"
         }
-      ]
+      ],
+      "announcementImage": "single-4784ae39d48b16ad5e7ddacb5fd77780ba48cbba705293a1b19921b247f233ec"
     },
     {
       "kind": "single",
@@ -83,6 +86,44 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "diet",
+      "status": "submitted",
+      "eventDate": "2026-12-20",
+      "appliedAt": "2026-12-20",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "",
+      "endedAt": "",
+      "distributor": "Distrokid",
+      "service": "",
+      "url": "",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": false,
+      "top": false,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "trader",
+      "status": "submitted",
+      "eventDate": "2026-12-20",
+      "appliedAt": "2026-12-20",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "",
+      "endedAt": "",
+      "distributor": "Distrokid",
+      "service": "",
+      "url": "",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": false,
+      "top": false,
+      "current": false
+    },
     {
       "kind": "single",
       "id": "busu-no-hitomi",
