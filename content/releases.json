@@ -6,6 +6,18 @@
   "releases": [
     {
       "kind": "single",
+      "song": "diet",
+      "date": "2026-12-21",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/track/62N2KdLaMa1MkePVBWm8GZ"
+        }
+      ],
+      "announcementImage": "single-ca610980be1dbe3cc42ff03cab5b30a1e170eb8f9ca88d3e3b60b891481151b2"
+    },
+    {
+      "kind": "single",
       "song": "trader",
       "date": "2026-12-21",
       "links": [
@@ -98,6 +110,25 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "diet",
+      "status": "live",
+      "eventDate": "2026-12-21",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-21",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/intl-ja/track/62N2KdLaMa1MkePVBWm8GZ",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": false,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "trader",
