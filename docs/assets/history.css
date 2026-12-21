@@ -1428,36 +1428,47 @@
 .page-releases .release-jacket img.release-announcement { height: auto; aspect-ratio: auto; object-fit: contain; }
 
 /* 配信中の作品は画像を上に置き、縦長の配信告知画像も全体を表示する。 */
-:is(.page-releases #current-distribution, .page-home #latest) > .release-list {
+:is(:is(.page-releases #current-distribution, .page-home #latest) > .release-list, .page-home #distribution-news > .release-list:has(> .release-live-card)) {
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(24px, 3vw, 40px);
 }
-:is(.page-releases #current-distribution, .page-home #latest) > .release-list > .release {
+:is(:is(.page-releases #current-distribution, .page-home #latest) > .release-list > .release, .page-home #distribution-news > .release-list > .release-live-card) {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 16px;
   min-width: 0;
 }
-:is(.page-releases #current-distribution, .page-home #latest) .release-jacket {
+:is(:is(.page-releases #current-distribution, .page-home #latest) .release-jacket, .page-home #distribution-news .release-live-card .release-jacket) {
   width: min(100%, clamp(128px, 24vw, 272px));
   justify-self: center;
 }
-:is(.page-releases #current-distribution, .page-home #latest) .release-info {
+:is(:is(.page-releases #current-distribution, .page-home #latest) .release-info, .page-home #distribution-news .release-live-card .release-info) {
   min-width: 0;
 }
 @media (min-width: 900px) {
-  :is(.page-releases #current-distribution, .page-home #latest) > .release-list {
+  :is(:is(.page-releases #current-distribution, .page-home #latest) > .release-list, .page-home #distribution-news > .release-list:has(> .release-live-card)) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (width < 900px) {
-  :is(.page-releases #current-distribution, .page-home #latest) .release-jacket {
+  :is(:is(.page-releases #current-distribution, .page-home #latest) .release-jacket, .page-home #distribution-news .release-live-card .release-jacket) {
     width: min(100%, 260px);
   }
 }
 
 .page-home #latest .release-jacket,
 .page-home #latest .release-jacket img {
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+/* Other activity keeps its existing horizontal card and takes the entire row. */
+.page-home #distribution-news > .release-list:has(> .release-live-card) > .release:not(.release-live-card) {
+  grid-column: 1 / -1;
+}
+.page-home #distribution-news .release-live-card .release-jacket,
+.page-home #distribution-news .release-live-card .release-jacket img {
   height: auto;
   aspect-ratio: auto;
   object-fit: contain;
