@@ -1428,30 +1428,37 @@
 .page-releases .release-jacket img.release-announcement { height: auto; aspect-ratio: auto; object-fit: contain; }
 
 /* 配信中の作品は画像を上に置き、縦長の配信告知画像も全体を表示する。 */
-.page-releases #current-distribution > .release-list {
+:is(.page-releases #current-distribution, .page-home #latest) > .release-list {
   grid-template-columns: minmax(0, 1fr);
   gap: clamp(24px, 3vw, 40px);
 }
-.page-releases #current-distribution > .release-list > .release {
+:is(.page-releases #current-distribution, .page-home #latest) > .release-list > .release {
   grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 16px;
   min-width: 0;
 }
-.page-releases #current-distribution .release-jacket {
+:is(.page-releases #current-distribution, .page-home #latest) .release-jacket {
   width: min(100%, clamp(128px, 24vw, 272px));
   justify-self: center;
 }
-.page-releases #current-distribution .release-info {
+:is(.page-releases #current-distribution, .page-home #latest) .release-info {
   min-width: 0;
 }
 @media (min-width: 900px) {
-  .page-releases #current-distribution > .release-list {
+  :is(.page-releases #current-distribution, .page-home #latest) > .release-list {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 @media (width < 900px) {
-  .page-releases #current-distribution .release-jacket {
+  :is(.page-releases #current-distribution, .page-home #latest) .release-jacket {
     width: min(100%, 260px);
   }
+}
+
+.page-home #latest .release-jacket,
+.page-home #latest .release-jacket img {
+  height: auto;
+  aspect-ratio: auto;
+  object-fit: contain;
 }

@@ -6,6 +6,18 @@
   "releases": [
     {
       "kind": "single",
+      "song": "trader",
+      "date": "2026-12-21",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/track/2YNQJTYSohaGDd4c2EUBQC"
+        }
+      ],
+      "announcementImage": "single-402bf199097daa1d3a38de04be8651c89d6f6241d55b278b851dfaa2a17bc64d"
+    },
+    {
+      "kind": "single",
       "song": "low-income-salaryman-yori",
       "date": "2026-12-19",
       "links": [
@@ -86,6 +98,25 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "trader",
+      "status": "live",
+      "eventDate": "2026-12-21",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-21",
+      "endedAt": "",
+      "distributor": "",
+      "service": "spotify",
+      "url": "https://open.spotify.com/intl-ja/track/2YNQJTYSohaGDd4c2EUBQC",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": false,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "diet",
