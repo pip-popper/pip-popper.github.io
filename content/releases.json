@@ -6,6 +6,18 @@
   "releases": [
     {
       "kind": "single",
+      "song": "march-30",
+      "date": "2026-12-23",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/track/5ozXrDLYuPq09oenDvlRZr"
+        }
+      ],
+      "registeredAt": "2026-12-23T19:26:15.260Z"
+    },
+    {
+      "kind": "single",
       "song": "diet",
       "date": "2026-12-21",
       "links": [
@@ -113,6 +125,44 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "march-30",
+      "status": "live",
+      "eventDate": "2026-12-24",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-23",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/intl-ja/track/5ozXrDLYuPq09oenDvlRZr",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "march-30",
+      "status": "live",
+      "eventDate": "2026-12-23",
+      "appliedAt": "2026-12-23",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-23",
+      "endedAt": "",
+      "distributor": "Distrokid",
+      "service": "spotify",
+      "url": "https://open.spotify.com/intl-ja/track/5ozXrDLYuPq09oenDvlRZr",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": false,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "diet",
