@@ -7,7 +7,7 @@
     {
       "kind": "single",
       "song": "march-30",
-      "date": "2026-12-22",
+      "date": "2026-12-21",
       "links": [
         {
           "service": "spotify",
@@ -16,26 +16,14 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=6ykYR6lQw7M&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/3%E6%9C%8830%E6%97%A5/6850794999?i=6850795000"
         }
       ],
       "registeredAt": "2026-12-23T19:26:15.260Z",
       "announcementImage": "single-65f23c9691963d0b0e92ae24bb8efd92df8191db6406499290e18183ed6f6e2e"
-    },
-    {
-      "kind": "single",
-      "song": "diet",
-      "date": "2026-12-21",
-      "links": [
-        {
-          "service": "spotify",
-          "url": "https://open.spotify.com/intl-ja/track/62N2KdLaMa1MkePVBWm8GZ"
-        },
-        {
-          "service": "youtube-music",
-          "url": "https://music.youtube.com/watch?v=gnjE7mPpx8Q&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
-        }
-      ],
-      "announcementImage": "single-ca610980be1dbe3cc42ff03cab5b30a1e170eb8f9ca88d3e3b60b891481151b2"
     },
     {
       "kind": "single",
@@ -49,9 +37,33 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=EyZ_82-O1AI&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/trader-%E6%90%8D%E5%88%87%E3%82%8A%E6%88%A6%E5%A3%AB-single/6849568266"
         }
       ],
       "announcementImage": "single-402bf199097daa1d3a38de04be8651c89d6f6241d55b278b851dfaa2a17bc64d"
+    },
+    {
+      "kind": "single",
+      "song": "diet",
+      "date": "2026-12-20",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/track/62N2KdLaMa1MkePVBWm8GZ"
+        },
+        {
+          "service": "youtube-music",
+          "url": "https://music.youtube.com/watch?v=gnjE7mPpx8Q&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/diet-single/6849610767"
+        }
+      ],
+      "announcementImage": "single-ca610980be1dbe3cc42ff03cab5b30a1e170eb8f9ca88d3e3b60b891481151b2"
     },
     {
       "kind": "single",
@@ -65,6 +77,10 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=1a4N7yXELSQ&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/%E4%BD%8E%E6%89%80%E5%BE%97%E5%B1%A4%E3%82%B5%E3%83%A9%E3%83%AA%E3%83%BC%E3%83%9E%E3%83%B3%E3%82%88%E3%82%8A-single/6849417749"
         }
       ],
       "releaseJacket": "single-59cf63ba5588b1bfc5dc582cbe321bc74f7e54bb7ca6d8756e5be5eefa7bf61b",
@@ -82,6 +98,10 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=QtyT8G2_Hqg&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/%E3%83%96%E3%82%B9%E3%81%AE%E7%9E%B3%E3%81%AB%E6%81%8B%E3%81%97%E3%81%A6%E3%82%8B-single/6849079978"
         }
       ],
       "announcementImage": "single-f2a0a66f987e2823db35a886c3d293fe6c8937ba4cfdd72ee01d49ebb621debc"
@@ -98,6 +118,10 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=grTB7MLjPAg&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/manner-single/6849248520"
         }
       ],
       "announcementImage": "single-5dff95f974c1712c5c4801417bfb017f6eb27dfb90b954f3966f5b51162b847e"
@@ -114,6 +138,10 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=QtyT8G2_Hqg&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/menkui-single/6848928929"
         }
       ],
       "announcementImage": "single-4784ae39d48b16ad5e7ddacb5fd77780ba48cbba705293a1b19921b247f233ec"
@@ -130,6 +158,10 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=kZa7stYwbPI&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/sloter-single/6848833106"
         }
       ],
       "announcementImage": "single-dde881c686d2cc55b3668fb85a768efcd5e3f2abd7394024625c7d57313d4d3b"
@@ -146,6 +178,10 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=60ETuq79wfc&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/blood-type-single/6848219059"
         }
       ]
     },
@@ -161,11 +197,206 @@
         {
           "service": "youtube-music",
           "url": "https://music.youtube.com/watch?v=VhfMeTvo1ks&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/%E5%B0%B1%E8%81%B7%E6%B4%BB%E5%8B%95-single/6849054483"
         }
       ]
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "job-hunting",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-25",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/%E5%B0%B1%E8%81%B7%E6%B4%BB%E5%8B%95-single/6849054483",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "blood-type",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-19",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/blood-type-single/6848219059",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "menkui",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-19",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/menkui-single/6848928929",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "sloter",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-19",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/sloter-single/6848833106",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "busu-no-hitomi",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-18",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/%E3%83%96%E3%82%B9%E3%81%AE%E7%9E%B3%E3%81%AB%E6%81%8B%E3%81%97%E3%81%A6%E3%82%8B-single/6849079978",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "manner",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-18",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/manner-single/6849248520",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "low-income-salaryman-yori",
+      "releaseJacket": "single-59cf63ba5588b1bfc5dc582cbe321bc74f7e54bb7ca6d8756e5be5eefa7bf61b",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-25",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/%E4%BD%8E%E6%89%80%E5%BE%97%E5%B1%A4%E3%82%B5%E3%83%A9%E3%83%AA%E3%83%BC%E3%83%9E%E3%83%B3%E3%82%88%E3%82%8A-single/6849417749",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "diet",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-20",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/diet-single/6849610767",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "trader",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-25",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/trader-%E6%90%8D%E5%88%87%E3%82%8A%E6%88%A6%E5%A3%AB-single/6849568266",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "march-30",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-21",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/3%E6%9C%8830%E6%97%A5/6850794999?i=6850795000",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "job-hunting",
