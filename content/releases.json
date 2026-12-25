@@ -6,12 +6,33 @@
   "releases": [
     {
       "kind": "single",
+      "song": "konna-koto-ii-na",
+      "date": "2026-12-25",
+      "links": [
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/%E3%81%93%E3%82%93%E3%81%AA%E3%81%93%E3%81%A8%E3%81%84%E3%81%84%E3%81%AA-single/6851539522"
+        },
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/6KcMqIv3evP4hgkaaUOjuy#login"
+        }
+      ],
+      "registeredAt": "2026-12-25T10:42:46.156Z",
+      "announcementImage": "single-a815251d0f6d252dfb953349533efcbc7778c3657ce200ac2db7315a69723df3"
+    },
+    {
+      "kind": "single",
       "song": "showtime-2010",
       "date": "2026-12-25",
       "links": [
         {
           "service": "spotify",
           "url": "https://open.spotify.com/intl-ja/artist/7sWe2RSBQkFFxVzC48cqFa/discography/all"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/show-time-2010-single/6851627680"
         }
       ],
       "registeredAt": "2026-12-25T10:35:50.970Z",
@@ -412,6 +433,25 @@
     },
     {
       "kind": "single",
+      "id": "showtime-2010",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-25",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/show-time-2010-single/6851627680",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
       "id": "march-30",
       "status": "live",
       "eventDate": "2026-12-25",
@@ -423,6 +463,44 @@
       "distributor": "",
       "service": "Apple Music",
       "url": "https://music.apple.com/jp/album/3%E6%9C%8830%E6%97%A5/6850794999?i=6850795000",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "konna-koto-ii-na",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-25",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/%E3%81%93%E3%82%93%E3%81%AA%E3%81%93%E3%81%A8%E3%81%84%E3%81%84%E3%81%AA-single/6851539522",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "konna-koto-ii-na",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-25",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/intl-ja/album/6KcMqIv3evP4hgkaaUOjuy#login",
       "preorder": "",
       "publicNote": "",
       "noReason": true,
