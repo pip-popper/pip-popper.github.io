@@ -6,6 +6,19 @@
   "releases": [
     {
       "kind": "single",
+      "song": "showtime-2010",
+      "date": "2026-12-25",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/artist/7sWe2RSBQkFFxVzC48cqFa/discography/all"
+        }
+      ],
+      "registeredAt": "2026-12-25T10:35:50.970Z",
+      "announcementImage": "single-6ca80fe2a775defb385ccfe76eee8726015461eddb0d3f3a12ee0a4fbcb499db"
+    },
+    {
+      "kind": "single",
       "song": "march-30",
       "date": "2026-12-21",
       "links": [
@@ -372,6 +385,25 @@
       "distributor": "",
       "service": "Apple Music",
       "url": "https://music.apple.com/jp/album/trader-%E6%90%8D%E5%88%87%E3%82%8A%E6%88%A6%E5%A3%AB-single/6849568266",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "showtime-2010",
+      "status": "live",
+      "eventDate": "2026-12-25",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-25",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/intl-ja/artist/7sWe2RSBQkFFxVzC48cqFa/discography/all",
       "preorder": "",
       "publicNote": "",
       "noReason": true,
