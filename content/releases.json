@@ -6,6 +6,18 @@
   "releases": [
     {
       "kind": "single",
+      "song": "my-way",
+      "date": "2026-12-26",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/38a7ICvVNe8gzYA22uuEJ7"
+        }
+      ],
+      "registeredAt": "2026-12-26T08:48:12.597Z"
+    },
+    {
+      "kind": "single",
       "song": "mr-policeman",
       "date": "2026-12-26",
       "links": [
@@ -275,6 +287,25 @@
       "distributor": "",
       "service": "YouTube Music",
       "url": "https://music.youtube.com/watch?v=9zxAzZeefGg&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "my-way",
+      "status": "live",
+      "eventDate": "2026-12-26",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-26",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/intl-ja/album/38a7ICvVNe8gzYA22uuEJ7",
       "preorder": "",
       "publicNote": "",
       "noReason": true,
