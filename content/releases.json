@@ -6,6 +6,18 @@
   "releases": [
     {
       "kind": "single",
+      "song": "mr-policeman",
+      "date": "2026-12-26",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/album/54uFYpvN3BQlJaTx6SDxzS"
+        }
+      ],
+      "registeredAt": "2026-12-26T00:19:38.926Z"
+    },
+    {
+      "kind": "single",
       "song": "konna-koto-ii-na",
       "date": "2026-12-25",
       "links": [
@@ -16,6 +28,10 @@
         {
           "service": "spotify",
           "url": "https://open.spotify.com/intl-ja/album/6KcMqIv3evP4hgkaaUOjuy#login"
+        },
+        {
+          "service": "youtube-music",
+          "url": "https://music.youtube.com/watch?v=1yIl2gKHxXI&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
         }
       ],
       "registeredAt": "2026-12-25T10:42:46.156Z",
@@ -33,6 +49,10 @@
         {
           "service": "apple-music",
           "url": "https://music.apple.com/jp/album/show-time-2010-single/6851627680"
+        },
+        {
+          "service": "youtube-music",
+          "url": "https://music.youtube.com/watch?v=9zxAzZeefGg&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
         }
       ],
       "registeredAt": "2026-12-25T10:35:50.970Z",
@@ -240,6 +260,63 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "showtime-2010",
+      "status": "live",
+      "eventDate": "2026-12-26",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-26",
+      "endedAt": "",
+      "distributor": "",
+      "service": "YouTube Music",
+      "url": "https://music.youtube.com/watch?v=9zxAzZeefGg&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "konna-koto-ii-na",
+      "status": "live",
+      "eventDate": "2026-12-26",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-26",
+      "endedAt": "",
+      "distributor": "",
+      "service": "YouTube Music",
+      "url": "https://music.youtube.com/watch?v=1yIl2gKHxXI&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "mr-policeman",
+      "status": "live",
+      "eventDate": "2026-12-26",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-26",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/album/54uFYpvN3BQlJaTx6SDxzS",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "job-hunting",
