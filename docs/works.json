@@ -1,5 +1,10 @@
 [
  {
+  "id": "dear-my-friends",
+  "title": "Dear My Friends",
+  "cover": "https://pip-popper.github.io/assets/covers/dear-my-friends-640.jpg"
+ },
+ {
   "id": "forever-in-my-heart",
   "title": "Forever in my heart",
   "cover": "https://pip-popper.github.io/assets/covers/forever-in-my-heart-640.jpg"
