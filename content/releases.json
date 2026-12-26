@@ -237,7 +237,8 @@
           "service": "apple-music",
           "url": "https://music.apple.com/jp/album/blood-type-single/6848219059"
         }
-      ]
+      ],
+      "announcementImage": "single-784d12db4c505f7590bea7df0043182f121b01159a6dba1c7e1ef699012861b0"
     },
     {
       "kind": "single",
@@ -256,7 +257,8 @@
           "service": "apple-music",
           "url": "https://music.apple.com/jp/album/%E5%B0%B1%E8%81%B7%E6%B4%BB%E5%8B%95-single/6849054483"
         }
-      ]
+      ],
+      "announcementImage": "single-ccfc9f9c16a842c4aff12124adba2d78fc29b11ce217689db274f5b53440cb4f"
     }
   ],
   "news": [
