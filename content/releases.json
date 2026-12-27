@@ -12,9 +12,18 @@
         {
           "service": "spotify",
           "url": "https://open.spotify.com/intl-ja/album/38a7ICvVNe8gzYA22uuEJ7"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/going-my-way-single/6852337996"
+        },
+        {
+          "service": "youtube-music",
+          "url": "https://music.youtube.com/watch?v=YtRw494Pcfo"
         }
       ],
-      "registeredAt": "2026-12-26T08:48:12.597Z"
+      "registeredAt": "2026-12-26T08:48:12.597Z",
+      "announcementImage": "single-fa05a5cecadcb177135102ccd7d6f7bfb53e45efe4d6fdf5c62e5d10d2538eae"
     },
     {
       "kind": "single",
@@ -24,6 +33,14 @@
         {
           "service": "spotify",
           "url": "https://open.spotify.com/album/54uFYpvN3BQlJaTx6SDxzS"
+        },
+        {
+          "service": "youtube-music",
+          "url": "https://music.youtube.com/watch?v=B_Oy7qg29LQ"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/mr-policeman-single/6852174239"
         }
       ],
       "registeredAt": "2026-12-26T00:19:38.926Z",
@@ -275,6 +292,82 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "my-way",
+      "status": "live",
+      "eventDate": "2026-12-27",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-27",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/going-my-way-single/6852337996",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "my-way",
+      "status": "live",
+      "eventDate": "2026-12-27",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-27",
+      "endedAt": "",
+      "distributor": "",
+      "service": "YouTube Music",
+      "url": "https://music.youtube.com/watch?v=YtRw494Pcfo",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "mr-policeman",
+      "status": "live",
+      "eventDate": "2026-12-27",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-27",
+      "endedAt": "",
+      "distributor": "",
+      "service": "YouTube Music",
+      "url": "https://music.youtube.com/watch?v=B_Oy7qg29LQ",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "mr-policeman",
+      "status": "live",
+      "eventDate": "2026-12-27",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-27",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/mr-policeman-single/6852174239",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "showtime-2010",
