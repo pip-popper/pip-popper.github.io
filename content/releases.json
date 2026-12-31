@@ -6,6 +6,27 @@
   "releases": [
     {
       "kind": "single",
+      "song": "message",
+      "date": "2026-12-31",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/2DFAZ6TzzetXST7LDQdJdc"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/message-single/6853886106"
+        },
+        {
+          "service": "youtube-music",
+          "url": "https://music.youtube.com/watch?v=rViFCZtMgKw"
+        }
+      ],
+      "registeredAt": "2026-12-31T02:36:26.118Z",
+      "announcementImage": "single-84ee53ee00d4e42f4a9cdb856795b8630c7dfc2ba4dda15be277258dd75f3f7a"
+    },
+    {
+      "kind": "single",
       "song": "my-way",
       "date": "2026-12-26",
       "links": [
@@ -292,6 +313,63 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "message",
+      "status": "live",
+      "eventDate": "2026-12-31",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-31",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/intl-ja/album/2DFAZ6TzzetXST7LDQdJdc",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "message",
+      "status": "live",
+      "eventDate": "2026-12-31",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-31",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/message-single/6853886106",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "message",
+      "status": "live",
+      "eventDate": "2026-12-31",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2026-12-31",
+      "endedAt": "",
+      "distributor": "",
+      "service": "YouTube Music",
+      "url": "https://music.youtube.com/watch?v=rViFCZtMgKw",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "my-way",
