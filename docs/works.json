@@ -1,5 +1,10 @@
 [
  {
+  "id": "reason",
+  "title": "REASON -The reason I rap-",
+  "cover": "https://pip-popper.github.io/assets/covers/reason-640.jpg"
+ },
+ {
   "id": "free-style-mode",
   "title": "FREE STYLE MODE",
   "cover": "https://pip-popper.github.io/assets/covers/free-style-mode-640.jpg"
