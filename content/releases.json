@@ -6,6 +6,31 @@
   "releases": [
     {
       "kind": "single",
+      "song": "reason",
+      "date": "2027-01-03",
+      "links": [
+        {
+          "service": "spotify",
+          "url": "https://open.spotify.com/intl-ja/album/4w2mt7c8081SoxGqfVJWGY"
+        },
+        {
+          "service": "apple-music",
+          "url": "https://music.apple.com/jp/album/reason-single/6855178378"
+        },
+        {
+          "service": "youtube-music",
+          "url": "https://music.youtube.com/watch?v=FXgAIdrL0gQ&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk"
+        },
+        {
+          "service": "amazon-music",
+          "url": "https://music.amazon.co.jp/tracks/B0HYPCQPWR"
+        }
+      ],
+      "registeredAt": "2027-01-02T17:57:16.450Z",
+      "announcementImage": "single-189a46448fa9e14591ccd5788200ebe13015f29dab1448027e462b8efeb6b8c1"
+    },
+    {
+      "kind": "single",
       "song": "message",
       "date": "2026-12-31",
       "links": [
@@ -313,6 +338,82 @@
     }
   ],
   "news": [
+    {
+      "kind": "single",
+      "id": "reason",
+      "status": "live",
+      "eventDate": "2027-01-03",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2027-01-03",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Spotify",
+      "url": "https://open.spotify.com/intl-ja/album/4w2mt7c8081SoxGqfVJWGY",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "reason",
+      "status": "live",
+      "eventDate": "2027-01-03",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2027-01-03",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Apple Music",
+      "url": "https://music.apple.com/jp/album/reason-single/6855178378",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "reason",
+      "status": "live",
+      "eventDate": "2027-01-03",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2027-01-03",
+      "endedAt": "",
+      "distributor": "",
+      "service": "YouTube Music",
+      "url": "https://music.youtube.com/watch?v=FXgAIdrL0gQ&list=OLAK5uy_lWpnLD8oAvkEyjFjrccfsw9e5rRmqV0bk",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
+    {
+      "kind": "single",
+      "id": "reason",
+      "status": "live",
+      "eventDate": "2027-01-03",
+      "appliedAt": "",
+      "decidedAt": "",
+      "scheduledDate": "",
+      "startDate": "2027-01-03",
+      "endedAt": "",
+      "distributor": "",
+      "service": "Amazon Music",
+      "url": "https://music.amazon.co.jp/tracks/B0HYPCQPWR",
+      "preorder": "",
+      "publicNote": "",
+      "noReason": true,
+      "top": true,
+      "current": true
+    },
     {
       "kind": "single",
       "id": "message",
